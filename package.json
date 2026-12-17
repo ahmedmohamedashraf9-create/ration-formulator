@@ -1,0 +1,25 @@
+{
+  "name": "ration-formulator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "مقنن العليقة الذكي — محرك تركيب العليقة بأقل تكلفة (المرحلة ١ و٢)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:engine": "node scripts/test-all-categories.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "javascript-lp-solver": "^1.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2"
+  }
+}

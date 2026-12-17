@@ -1,0 +1,117 @@
+[
+  {
+    "code": "S0",
+    "title": "الملف الأصلي (مبني على NRC ودراسات مصرية غير محددة)",
+    "url": null
+  },
+  {
+    "code": "S1",
+    "title": "Kansas State 1993, Nutritional Composition of Feedstuffs",
+    "url": "https://www.coffey.k-state.edu/crops-livestock/livestock/Nutritional%20Composition%20of%20Feedstuffs.pdf"
+  },
+  {
+    "code": "S2",
+    "title": "Oklahoma State, Nutritive Value of Feeds",
+    "url": "https://extension.okstate.edu/fact-sheets/nutritive-value-of-feeds-for-beef-cattle"
+  },
+  {
+    "code": "S3",
+    "title": "Feedipedia، البرسيم الأخضر",
+    "url": "https://feedipedia.review.fao.org/node/11851"
+  },
+  {
+    "code": "S4",
+    "title": "Maklad وآخرون 2018، المجلة المصرية للتغذية والأعلاف 21(2)",
+    "url": "https://ejnf.journals.ekb.eg/article_75509_30bc62cdbd24cb2c00d82251ada294f7.pdf"
+  },
+  {
+    "code": "S5",
+    "title": "Abdel Raheem وآخرون، عجول جاموس، طب بيطري أسيوط",
+    "url": "https://journals.ekb.eg/article_75227_80e268d92da512030f0df8cdf3a94c43.pdf"
+  },
+  {
+    "code": "S6",
+    "title": "المجلة المصرية للإنتاج الحيواني 2008، أملاح الأحماض الدهنية",
+    "url": "https://journals.ekb.eg/article_104511_79ab6e75ed40811cd8f1f4929b838037.pdf"
+  },
+  {
+    "code": "S7",
+    "title": "El-Matarawy & Sarhan 2006، جاموس",
+    "url": "https://journals.ekb.eg/article_45182_3dd84b1b99854ae28e8099da0055eeec.pdf"
+  },
+  {
+    "code": "S8",
+    "title": "دراسة مصرية، كسب الجوار لعجول الجاموس",
+    "url": "https://journals.ekb.eg/article_70759_a6a2eecbf513f314e24a171e76094a8c.pdf"
+  },
+  {
+    "code": "S9",
+    "title": "University of Florida (بذرة القطن)",
+    "url": "https://edis.ifas.ufl.edu/publication/AN134/pdf"
+  },
+  {
+    "code": "S10",
+    "title": "Utah State، القيمة الغذائية للأتبان",
+    "url": "https://extension.usu.edu/behave/files/Nutrient-Value-Straw.pdf"
+  },
+  {
+    "code": "S11",
+    "title": "Merck Vet Manual (NASEM 2021)",
+    "url": "https://www.merckvetmanual.com/multimedia/table/feeding-guidelines-for-large-breed-dairy-cattle"
+  },
+  {
+    "code": "S12",
+    "title": "Merck Vet Manual (NRC 2001)",
+    "url": "https://www.merckvetmanual.com/multimedia/table/feeding-guidelines-for-large-breed-dairy-cattlesup-sup"
+  },
+  {
+    "code": "S13",
+    "title": "Gaafar وآخرون 2011، جاموس حلاب",
+    "url": "https://journals.ekb.eg/article_83371.html"
+  },
+  {
+    "code": "S14",
+    "title": "El-Bordeny وآخرون 2017، جاموس حلاب",
+    "url": "https://ejnf.journals.ekb.eg/article_75309.html"
+  },
+  {
+    "code": "S15",
+    "title": "FAO، تغذية الجاموس في مصر",
+    "url": "https://www.fao.org/4/t0413e/T0413E09.htm"
+  },
+  {
+    "code": "S9b",
+    "title": "University of Florida، Myer 2017 (رجيع الكون)",
+    "url": "https://extadmin.ifas.ufl.edu/media/extadminifasufledu/cflag/image/docs/pdfs/fl-fall-cattlemens-conference/2017/Myer.pdf"
+  },
+  {
+    "code": "S16",
+    "title": "University of Georgia، الجوسيبول وبذرة القطن",
+    "url": "https://secure.caes.uga.edu/extension/publications/files/pdf/SB%2059_2.PDF"
+  },
+  {
+    "code": "S17",
+    "title": "NASEM 2021، احتياجات ماشية اللبن. مطلوب للتطبيق، ولم يُراجع نصه الكامل",
+    "url": "https://doi.org/10.17226/25806"
+  },
+  {
+    "code": "S18",
+    "title": "NASEM 2016، احتياجات ماشية اللحم. مطلوب للتطبيق، ولم يُراجع نصه الكامل",
+    "url": "https://doi.org/10.17226/19014"
+  },
+  {
+    "code": "S19",
+    "title": "NRC 2001، احتياجات ماشية اللبن (الطبعة السابعة) — جداول تركيب الأعلاف (شعير مجروش)",
+    "url": "https://doi.org/10.17226/9825"
+  },
+  {
+    "code": "S20",
+    "title": "جداول تركيب الأعلاف المرجعية لكسب السمسم (قيم NRC-style على المادة الجافة) — تحتاج مراجعة",
+    "url": null
+  },
+  {
+    "code": "ملاحظة",
+    "title": "المراجع القديمة (مثل S1 لسنة 1993) لتركيب الخامات والمقارنة، وليست لاعتماد الاحتياجات",
+    "url": null
+  }
+]

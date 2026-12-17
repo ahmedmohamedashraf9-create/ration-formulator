@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #23291f;
+  --color-ink-soft: #5c6357;
+  --color-paper: #f6f5f0;
+  --color-card: #ffffff;
+  --color-line: #e3dfd4;
+  --color-line-soft: #efede5;
+  --color-brand: #1f6f4a;
+  --color-brand-dark: #175437;
+  --color-brand-soft: #e9f2ec;
+  --color-amber-ink: #8a5a12;
+  --color-amber-soft: #fdf4e4;
+  --color-amber-line: #f0d9ae;
+  --color-danger: #a3271c;
+  --color-danger-soft: #fdecea;
+  --color-danger-line: #f3c9c4;
+  --font-sans: "Segoe UI", Tahoma, "Noto Sans Arabic", "Cairo", system-ui, -apple-system, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+}
+
+/* أرقام ثابتة العرض في الجداول */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* ── تقرير الطباعة ─────────────────────────────────────────── */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm 12mm 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-page {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  .card {
+    border: 1px solid #cfcfcf !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  table {
+    font-size: 10pt;
+    width: 100%;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  .print-break {
+    break-before: page;
+  }
+  a {
+    text-decoration: none;
+    color: #000;
+  }
+}
