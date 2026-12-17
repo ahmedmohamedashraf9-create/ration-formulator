@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight, Check, History, Printer, X } from 'lucide-react';
 import { Badge, Card, Notice, SectionHeading, Stat, Td, Th } from './ui.jsx';
 import { egp, n0, n1, n2, n3, todayAr } from '../lib/format.js';
 
@@ -9,16 +10,41 @@ const NUTRIENT_ROWS = (req, nut) => [
     label: 'peNDF (ألياف فعالة فيزيائياً)',
     unit: '%',
     actual: nut.pendf_pct,
-    note: 'محتسبة من NDF × PEF — مفيش لها حد في بياناتك',
+    note: 'محسوبة من NDF × PEF — لا يوجد لها حد في بياناتك',
   },
-  { label: 'النشا', unit: '%', actual: nut.starch_pct, max: req.starch_max_pct },
+  { label: 'النشا', unit: '%', actual: nut.starch_pct, min: req.starch_min_pct, max: req.starch_max_pct },
   { label: 'الدهن الخام EE', unit: '%', actual: nut.ee_pct, max: req.ee_max_pct },
   { label: 'الكالسيوم Ca', unit: '%', actual: nut.ca_pct, min: req.ca_min_pct, max: req.ca_max_pct, digits: 2 },
   { label: 'الفوسفور P', unit: '%', actual: nut.p_pct, min: req.p_min_pct, digits: 2 },
-  { label: 'نسبة Ca:P', unit: 'نسبة', actual: nut.ca_p_ratio, min: req.ca_p_min_ratio, digits: 2 },
+  {
+    label: 'نسبة Ca:P',
+    unit: 'نسبة',
+    actual: nut.ca_p_ratio,
+    min: req.ca_p_min_ratio,
+    max: req.ca_p_max_ratio,
+    digits: 2,
+    // القسمة التي تنتج النسبة، بنفس دقة القيم المخزنة — لتتفق الأرقام المعروضة مع الحكم
+    sub: `${trimNum(nut.ca_pct)} ÷ ${trimNum(nut.p_pct)}`,
+  },
 ];
 
 const OTHER_CHECK_IDS = ['sum100', 'forage_min', 'forage_max', 'forage_ndf_min', 'cotton_max', 'ration_dm_min'];
+
+// وقت آخر نتيجة محفوظة في المتصفح، بصيغة عربية واضحة
+function savedAtAr(iso) {
+  try {
+    return new Date(iso).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
+  } catch {
+    return '—';
+  }
+}
+
+// رقم بدقة حتى ٤ خانات عشرية دون أصفار زائدة (للقسمة التي تنتج نسبة Ca:P)
+function trimNum(v, max = 4) {
+  if (!Number.isFinite(Number(v))) return '—';
+  const s = Number(v).toFixed(max).replace(/0+$/, '').replace(/\.$/, '');
+  return s === '' || s === '-' ? '0' : s;
+}
 
 function requiredText(min, max, digits = 1) {
   if (min !== undefined && max !== undefined) return `${n1(min)}${digits === 2 ? '' : ''} – ${n2(max)}`.replace('.0 ', ' ');
@@ -38,6 +64,12 @@ export default function ResultView({
   setFarmName,
   currentCost,
   setCurrentCost,
+  herdSize,
+  setHerdSize,
+  milkLiters,
+  setMilkLiters,
+  savedAt,
+  onClearSaved,
   onBack,
   onPrint,
 }) {
@@ -45,14 +77,14 @@ export default function ResultView({
   const ok = result.ok;
   const nut = result.nutrients || {};
 
-  // الإضافات اليومية (خميرة حية / مادة رابطة): بتتضاف على التكلفة، ومش داخلة في معادلة أقل تكلفة
+  // الإضافات اليومية (خميرة حية / مادة رابطة): تُضاف إلى التكلفة، ولا تدخل في معادلة أقل تكلفة
   const addOns = additions || { rows: [], total: 0, grams_total: 0, missing_prices: [], has_any: false, has_cost: false };
   const addOnTotal = addOns.total || 0;
   const mixCost = result.cost_per_day;
   const totalCost = ok ? mixCost + addOnTotal : mixCost;
 
   // المقارنة التلقائية بالخلطة التقليدية (نفس المحرك على خامات محدودة)
-  // الإضافات بتتحسب على الخلطتين بنفس القيمة، فالوفر بيفضل فرق المحرك.
+  // تُحسب الإضافات على الخلطتين بالقيمة نفسها، فيبقى الوفر فرق المحرك.
   const trad = comparison || null;
   const tradOk = ok && trad?.status === 'ok';
   const tradCost = tradOk ? trad.cost_per_day + addOnTotal : null;
@@ -65,31 +97,64 @@ export default function ResultView({
       : trad?.status === 'no_forage'
         ? trad.message_ar
         : trad?.status === 'infeasible'
-          ? 'المحرك مالاقاش حل للخلطة التقليدية بنفس الاحتياجات والحدود وخاماتها المحدودة، فمش بنعرض رقم تقديري.'
+          ? 'لم يجد المحرك حلاً للخلطة التقليدية بنفس الاحتياجات والحدود وخاماتها المحدودة، فلا نعرض رقماً تقديرياً.'
           : trad?.status === 'error'
-            ? 'حصل خطأ في حساب الخلطة التقليدية.'
-            : 'المقارنة التلقائية مش متاحة.';
+            ? 'حدث خطأ في حساب الخلطة التقليدية.'
+            : 'المقارنة التلقائية غير متاحة.';
 
-  // المقارنة اليدوية: المربي بيكتب تكلفة خلطته هو (اختيارية)
+  // المقارنة اليدوية: يكتب المربي تكلفة خلقته هو (اختيارية)
   const current = Number(currentCost);
   const hasCurrent = Number.isFinite(current) && current > 0;
   const dailySaving = hasCurrent && ok ? current - totalCost : null;
   const monthlySaving = dailySaving !== null ? dailySaving * 30 : null;
   const savingPct = hasCurrent && ok && current > 0 ? (dailySaving / current) * 100 : null;
 
+  // اقتصاديات القطيع وتكلفة اللتر (اختيارية): تُحسب من تكلفة الرأس/يوم نفسها أعلاه
+  const heads = Number(herdSize);
+  const hasHeads = Number.isFinite(heads) && heads > 0;
+  const herdDaily = ok && hasHeads ? totalCost * heads : null;
+  const herdMonthly = herdDaily !== null ? herdDaily * 30 : null;
+  const liters = Number(milkLiters);
+  const hasLiters = Number.isFinite(liters) && liters > 0;
+  const costPerLiter = ok && hasLiters ? totalCost / liters : null;
+  // اقتراح إنتاج اللبن من اسم الفئة (حلاب ٢٥ لتر → 25)
+  const milkHint = (String(result.category || '').match(/(\d+)\s*لتر/) || [])[1] || '';
+
   return (
     <div className="print-page">
+      {savedAt ? (
+        <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3 py-2 text-[11.5px] text-ink-soft">
+          <span className="flex items-start gap-1.5">
+            <History size={13} strokeWidth={1.6} aria-hidden="true" className="mt-0.5 shrink-0" />
+            <span>
+              هذه آخر نتيجة محفوظة على جهازك من {savedAtAr(savedAt)} — تعود تلقائياً بعد إعادة تحميل الصفحة دون استهلاك تجربة جديدة.
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={onClearSaved}
+            className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1 text-[11px] font-semibold text-ink-soft hover:bg-line-soft"
+          >
+            <X size={12} strokeWidth={1.6} aria-hidden="true" />
+            مسح النتيجة المحفوظة
+          </button>
+        </div>
+      ) : null}
       {/* ── ترويسة الطباعة ── */}
       <div className="print-only mb-4 border-b border-black/30 pb-2">
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-lg font-extrabold">مقنن العليقة الذكي — تقرير تركيبة</h1>
-            <p className="mt-1 text-[11pt]">
-              الفئة: <strong>{result.category}</strong> · المادة الجافة المأكولة: {req.dmi_kg_day} كجم/يوم
-            </p>
-            <p className="text-[11pt]">{farmName ? `المزرعة / الطبيب: ${farmName}` : ''}</p>
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <img src="/logo-print.png" alt="شعار علفة رابح" className="h-[20mm] w-[20mm] shrink-0 object-contain" />
+            <div className="min-w-0">
+              <h1 className="text-lg font-extrabold">علفة رابح | Alfet Rabeh</h1>
+              <p className="text-[10pt] font-semibold">إعداد وإشراف علمي: د. سماح رابح — طب بيطري</p>
+              <p className="mt-1 text-[11pt]">
+                تقرير تركيبة — الفئة: <strong>{result.category}</strong> · المادة الجافة المأكولة: {req.dmi_kg_day} كجم/يوم
+              </p>
+              <p className="text-[11pt]">{farmName ? `المزرعة / الطبيب: ${farmName}` : ''}</p>
+            </div>
           </div>
-          <div className="text-left text-[10pt]">
+          <div className="shrink-0 text-left text-[10pt]">
             <p>{todayAr()}</p>
             <p className="mt-1">التكلفة: {ok ? egp(totalCost) + ' / رأس / يوم' : 'لا يوجد حل'}</p>
           </div>
@@ -100,6 +165,12 @@ export default function ResultView({
             {n2(tradCost)} والذكية {n2(totalCost)} ج.م/يوم.
           </p>
         ) : null}
+        {hasHeads || hasLiters ? (
+          <p className="mt-1.5 border-t border-black/15 pt-1.5 text-[10.5pt]">
+            {hasHeads ? `القطيع: ${n0(heads)} رأس — ${n2(herdDaily)} ج.م/يوم (${n2(herdMonthly)} ج.م/شهر). ` : ''}
+            {hasLiters ? `تكلفة لتر اللبن: ${n2(costPerLiter)} ج.م على إنتاج ${n0(liters)} لتر/يوم.` : ''}
+          </p>
+        ) : null}
       </div>
 
       {/* ── أدوات الشاشة ── */}
@@ -107,9 +178,10 @@ export default function ResultView({
         <button
           type="button"
           onClick={onBack}
-          className="rounded-xl border border-line bg-card px-3 py-2 text-[12.5px] font-semibold text-ink-soft hover:bg-line-soft"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-[12.5px] font-semibold text-ink-soft hover:bg-line-soft"
         >
-          → تعديل المدخلات
+          <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
+          تعديل المدخلات
         </button>
         <label className="w-full sm:w-auto">
           <span className="mb-1 block text-[11px] font-semibold text-ink-soft">اسم المزرعة / الطبيب (اختياري، يظهر في التقرير)</span>
@@ -124,15 +196,16 @@ export default function ResultView({
         <button
           type="button"
           onClick={onPrint}
-          className="ms-auto rounded-xl bg-brand px-4 py-2.5 text-[12.5px] font-bold text-white hover:bg-brand-dark"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-[12.5px] font-bold text-white hover:bg-brand-dark sm:ms-auto"
         >
+          <Printer size={15} strokeWidth={1.6} aria-hidden="true" />
           طباعة / حفظ التقرير PDF
         </button>
       </div>
 
       {!ok ? (
         <Card className="overflow-hidden">
-          <SectionHeading step="!" title="لا يوجد حل بهذه الخامات والأسعار" hint="المحرك ما بيخففش أي حد تلقائياً — دي القيود اللي اتعارضت." />
+          <SectionHeading step="!" title="لا يوجد حل بهذه الخامات والأسعار" hint="المحرك لا يخفف أي حد تلقائياً — هذه هي القيود التي تعارضت." />
           <div className="px-4 py-4 sm:px-5">
             <Notice tone="danger" title="رسالة المحرك">
               {result.message_ar}
@@ -141,7 +214,7 @@ export default function ResultView({
             {result.blockers?.length ? (
               <div className="mt-4 overflow-x-auto rounded-xl border border-line">
                 <table className="w-full border-collapse sm:min-w-[520px]">
-                  <thead className="bg-[#faf9f5]">
+                  <thead className="bg-paper">
                     <tr>
                       <Th>القيد المتعارض</Th>
                       <Th className="text-center">المطلوب</Th>
@@ -178,8 +251,8 @@ export default function ResultView({
 
             <ul className="mt-4 space-y-1.5 text-[12.5px] leading-relaxed text-ink-soft">
               <li>• فعّل خامة إضافية تغطي الناقص (مثلاً كسب صويا للبروتين، أو ذرة للطاقة).</li>
-              <li>• راجع حدود الخامة اللي واقفة على الحد الأقصى في بياناتك.</li>
-              <li>• لو المشكلة في مادة جافة الخلطة، قلّل الخامات المبتلة (سيلاج/برسيم أخضر).</li>
+              <li>• راجع حدود الخامة الواقفة على الحد الأقصى في بياناتك.</li>
+              <li>• إذا كانت المشكلة في مادة جافة الخلطة، فقلّل الخامات المبتلة (سيلاج/برسيم أخضر).</li>
             </ul>
           </div>
         </Card>
@@ -220,30 +293,114 @@ export default function ResultView({
                   ? tradSaving >= 0
                     ? `يعني ${n2(tradMonthly)} ج.م/شهر للرأس (الخلطة الذكية أرخص من التقليدية)${tradPct !== null ? ` · ${n1(tradPct)}%` : ''}`
                     : `الخلطة الذكية أغلى من التقليدية بـ ${n2(Math.abs(tradMonthly))} ج.م/شهر للرأس`
-                  : 'المقارنة التلقائية محتاجة أسعار وحل للخلطة التقليدية'
+                  : 'المقارنة التلقائية تحتاج أسعاراً وحلاً للخلطة التقليدية'
               }
             />
           </div>
 
           {binderRecommended && !binderOn ? (
             <Notice tone="amber" title="توصية تلقائية: مادة رابطة للسموم الفطرية" className="mt-3">
-              الخلطة فيها ذرة صفراء مجروشة أو سيلاج ذرة أو DDGS — دي خامات معرّضة للسموم الفطرية. يُنصح بمادة رابطة 20 جم/رأس/يوم؛
-              فعّلها من قسم «إضافات رفع التحويل وحماية القطيع» عشان تتضاف على التكلفة اليومية.
+              الخلطة فيها ذرة صفراء مجروشة أو سيلاج ذرة أو DDGS — هذه خامات معرّضة للسموم الفطرية. يُنصح بمادة رابطة 20 جم/رأس/يوم؛
+              فعّلها من قسم «إضافات رفع التحويل وحماية القطيع» لتُضاف إلى التكلفة اليومية.
             </Notice>
           ) : null}
+
+          {result.practical_minimum?.applied?.length ? (
+            <Notice tone="brand" title="الحد الأدنى العملي للخامات" className="mt-3">
+              {result.practical_minimum.applied.join('، ')} كانت أقل من {n1(result.practical_minimum.threshold_pct)}% من المادة الجافة، فرُفعت إلى
+              {n1(result.practical_minimum.threshold_pct)}% لتكون عملية في الخلط (الزيادة في التكلفة {n2(result.practical_minimum.cost_increase)} ج.م/يوم).
+            </Notice>
+          ) : null}
+
+          {result.practical_minimum?.small?.length ? (
+            <Notice tone="amber" title="خامات بنسبة صغيرة (أقل من 1%)" className="mt-3">
+              {result.practical_minimum.small.map((s) => `${s.name} (${n2(s.pct_dm)}%)`).join('، ')} — كميات صغيرة غير عملية في الخلط اليومي،
+              ولا يمكن رفعها دون زيادة التكلفة. راجع الخامة أو فعّل بديلاً أرخص.
+            </Notice>
+          ) : null}
+
+          {/* ── اقتصاديات القطيع وتكلفة اللتر ── */}
+          <Card className="mt-4 overflow-hidden">
+            <SectionHeading
+              title="اقتصاديات القطيع وتكلفة اللتر"
+              hint="تُحسب من تكلفة الرأس/يوم أعلاه (العليقة + الإضافات)."
+              aside={<Badge tone="brand">حساب تلقائي</Badge>}
+            />
+            <div className="px-4 py-4 sm:px-5">
+              <div className="no-print grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">عدد الرؤوس في القطيع (اختياري)</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    step="1"
+                    value={herdSize}
+                    onChange={(e) => setHerdSize(e.target.value)}
+                    placeholder="مثال: 20"
+                    aria-label="عدد الرؤوس في القطيع"
+                    className="tnum w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">إنتاج اللبن المتوقع (لتر/رأس/يوم، اختياري)</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.5"
+                    value={milkLiters}
+                    onChange={(e) => setMilkLiters(e.target.value)}
+                    placeholder={milkHint ? `مثال: ${milkHint}` : 'مثال: 25'}
+                    aria-label="إنتاج اللبن المتوقع باللتر للرأس في اليوم"
+                    className="tnum w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  />
+                </label>
+              </div>
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div className="rounded-xl border border-line bg-paper px-3.5 py-3">
+                  <p className="text-[11.5px] font-semibold text-ink-soft">تكلفة القطيع اليومية</p>
+                  <p className="tnum mt-1 text-xl font-extrabold text-ink">
+                    {hasHeads ? n2(herdDaily) : '—'}{' '}
+                    <span className="text-[12px] font-bold text-ink-soft">ج.م/يوم</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-ink-soft">{hasHeads ? `${n0(heads)} رأس × ${n2(totalCost)} ج.م` : 'اكتب عدد الرؤوس'}</p>
+                </div>
+                <div className="rounded-xl border border-line bg-paper px-3.5 py-3">
+                  <p className="text-[11.5px] font-semibold text-ink-soft">تكلفة القطيع الشهرية</p>
+                  <p className="tnum mt-1 text-xl font-extrabold text-ink">
+                    {hasHeads ? n0(herdMonthly) : '—'}{' '}
+                    <span className="text-[12px] font-bold text-ink-soft">ج.م/شهر</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-ink-soft">على أساس ٣٠ يوم</p>
+                </div>
+                <div className={`rounded-xl border px-3.5 py-3 ${costPerLiter !== null ? 'border-brand-soft bg-brand-soft' : 'border-line bg-paper'}`}>
+                  <p className="text-[11.5px] font-semibold text-ink-soft">تكلفة لتر اللبن (علف فقط)</p>
+                  <p className={`tnum mt-1 text-xl font-extrabold ${costPerLiter !== null ? 'text-brand' : 'text-ink'}`}>
+                    {costPerLiter !== null ? n2(costPerLiter) : '—'}{' '}
+                    <span className="text-[12px] font-bold text-ink-soft">ج.م/لتر</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-ink-soft">{hasLiters ? `على ${n1(liters)} لتر/يوم` : 'اكتب إنتاج اللبن'}</p>
+                </div>
+              </div>
+              <p className="no-print mt-2 text-[10.5px] leading-relaxed text-ink-soft">
+                تكلفة اللتر تمثل نصيب العلف والإضافات فقط، ولا تشمل العمالة والكهرباء والأدوية. الشهر = ٣٠ يوماً.
+              </p>
+            </div>
+          </Card>
 
           {/* ── الوفر مقابل الخلطة التقليدية (تلقائي) + خلطة المربي (يدوي) ── */}
           <Card className="mt-4 overflow-hidden">
             <SectionHeading
               title="الوفر مقابل الخلطة التقليدية"
-              hint="الخلطة التقليدية محسوبة بنفس المحرك ونفس احتياجات الفئة ونفس الحدود، بس على خامات محدودة: الخشن اللي فعّلته + ذرة صفراء مجروشة + كسب صويا 44% + ردة قمح + الإضافات المعدنية، وبنفس أسعارك."
+              hint="الخلطة التقليدية محسوبة بنفس المحرك ونفس احتياجات الفئة ونفس الحدود، لكن على خامات محدودة: الخشن الذي فعّلته + ذرة صفراء مجروشة + كسب صويا 44% + ردة قمح + الإضافات المعدنية، وبنفس أسعارك."
               aside={<Badge tone="brand">حساب تلقائي</Badge>}
             />
             <div className="px-4 py-4 sm:px-5">
               {tradOk ? (
                 <>
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                    <div className="rounded-xl border border-line bg-[#faf9f5] px-3.5 py-3">
+                    <div className="rounded-xl border border-line bg-paper px-3.5 py-3">
                       <p className="text-[11.5px] font-semibold text-ink-soft">تكلفة الخلطة التقليدية</p>
                       <p className="tnum mt-1 text-xl font-extrabold text-ink">
                         {n2(tradCost)} <span className="text-[12px] font-bold text-ink-soft">ج.م/رأس/يوم</span>
@@ -272,18 +429,18 @@ export default function ResultView({
                     {n2(totalCost)} ج.م/يوم).
                   </p>
                   <p className="mt-1.5 text-[10.5px] leading-relaxed text-ink-soft">
-                    خامات المقارنة: {trad.names.join('، ')}. المقارنة استرشادية: بتقيس فرق الخامات والأسعار، مش فرق الأداء في الحيوان.
+                    خامات المقارنة: {trad.names.join('، ')}. المقارنة استرشادية: تقيس فرق الخامات والأسعار، وليس فرق الأداء في الحيوان.
                   </p>
                 </>
               ) : (
-                <Notice tone="amber" title="الخلطة التقليدية مش محسوبة تلقائياً">
-                  {tradReason} اكتب تكلفة خلطتك تحت عشان تحسب الوفر.
+                <Notice tone="amber" title="الخلطة التقليدية غير محسوبة تلقائياً">
+                  {tradReason} اكتب تكلفة خلطتك أدناه لحساب الوفر.
                 </Notice>
               )}
 
               <div className="mt-4 border-t border-line-soft pt-3">
                 <p className="no-print text-[11.5px] font-semibold text-ink-soft">
-                  أو قارن بخلطتك انت (اختياري — لو الخلطة التقليدية ناقصة سعر، أو عايز تقارن بخلطة بتعملها بنفسك)
+                  أو قارن بخلطتك أنت (اختياري — إذا كانت الخلطة التقليدية ناقصة سعر، أو أردت المقارنة بخلطة تعدّها بنفسك)
                 </p>
                 <div className="no-print mt-1.5 flex items-center gap-1.5 sm:max-w-xs">
                   <input
@@ -301,7 +458,7 @@ export default function ResultView({
                 </div>
                 <p className="no-print mt-1.5 text-[11.5px] leading-relaxed">
                   {dailySaving === null ? (
-                    <span className="text-ink-soft">اكتب تكلفة خلطتك الحالية عشان نحسب الوفر.</span>
+                    <span className="text-ink-soft">اكتب تكلفة خلطتك الحالية لحساب الوفر.</span>
                   ) : (
                     <>
                       <span className={`tnum font-extrabold ${dailySaving >= 0 ? 'text-brand' : 'text-danger'}`}>
@@ -332,7 +489,7 @@ export default function ResultView({
             />
             <div className="overflow-x-auto overscroll-x-contain pb-1 [-webkit-overflow-scrolling:touch]">
               <table className="w-full min-w-[560px] border-collapse">
-                <thead className="bg-[#faf9f5]">
+                <thead className="bg-paper">
                   <tr>
                     <Th>الخامة</Th>
                     <Th className="text-center">% من المادة الجافة</Th>
@@ -358,7 +515,7 @@ export default function ResultView({
                     </tr>
                   ))}
                   {addOns.rows.map((r) => (
-                    <tr key={`addon-${r.key}`} className="border-t border-line-soft bg-[#fbfaf6]">
+                    <tr key={`addon-${r.key}`} className="border-t border-line-soft bg-paper">
                       <Td>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold">{r.label || r.name}</span>
@@ -374,7 +531,7 @@ export default function ResultView({
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="border-t-2 border-line bg-[#faf9f5] font-bold">
+                  <tr className="border-t-2 border-line bg-paper font-bold">
                     <Td>الإجمالي</Td>
                     <Td className="tnum text-center">100.00</Td>
                     <Td className="tnum text-center">{n2(result.as_fed_total_kg + addOns.grams_total / 1000)}</Td>
@@ -386,13 +543,14 @@ export default function ResultView({
             </div>
             {addOns.has_any ? (
               <p className="border-t border-line-soft px-4 py-2 text-[10.5px] leading-relaxed text-ink-soft">
-                الإضافات بالجرام للرأس في اليوم وبتتضاف على التكلفة بعد الحل ({n2(addOnTotal)} ج.م/يوم) — مش داخلة في نسبة المادة الجافة
+                الإضافات بالجرام للرأس في اليوم وتُضاف إلى التكلفة بعد الحل ({n2(addOnTotal)} ج.م/يوم) — ولا تدخل في نسبة المادة الجافة
                 ولا في قيود المحرك.
-                {addOns.missing_prices.length ? ` مفعّلة بس مالهاش سعر فمش محسوبة: ${addOns.missing_prices.join('، ')}.` : ''}
+                {addOns.missing_prices.length ? ` مفعّلة بلا سعر فلا تُحسب: ${addOns.missing_prices.join('، ')}.` : ''}
               </p>
             ) : null}
-            <p className="no-print border-t border-line-soft px-4 py-2 text-[10.5px] text-ink-soft sm:hidden">
-              ← اسحب الجدول أفقياً لباقي الأعمدة (عمود التكلفة في آخره).
+            <p className="no-print flex items-center gap-1 border-t border-line-soft px-4 py-2 text-[10.5px] text-ink-soft sm:hidden">
+              <ArrowLeft size={12} strokeWidth={1.6} aria-hidden="true" />
+              اسحب الجدول أفقياً لعرض باقي الأعمدة (عمود التكلفة في آخره).
             </p>
           </Card>
 
@@ -401,7 +559,7 @@ export default function ResultView({
             <SectionHeading title="التحليل الغذائي — المحقق مقابل المطلوب" hint="كل القيم على أساس المادة الجافة" />
             <div className="overflow-x-auto">
               <table className="w-full border-collapse sm:min-w-[520px]">
-                <thead className="bg-[#faf9f5]">
+                <thead className="bg-paper">
                   <tr>
                     <Th>العنصر</Th>
                     <Th className="text-center">المطلوب</Th>
@@ -412,6 +570,7 @@ export default function ResultView({
                 <tbody>
                   {NUTRIENT_ROWS(req, nut).map((row) => {
                     const digits = row.digits ?? 1;
+                    const fmt = digits === 2 ? n2 : n1;
                     const hasLimit = row.min !== undefined || row.max !== undefined;
                     const okRow =
                       !hasLimit ||
@@ -425,28 +584,39 @@ export default function ResultView({
                         <Td className="text-center text-ink-soft">
                           <span dir="ltr" className="tnum inline-block whitespace-nowrap">
                             {row.min !== undefined && row.max !== undefined
-                              ? `${n1(row.min)} – ${n1(row.max)}`
+                              ? `${fmt(row.min)} – ${fmt(row.max)}`
                               : row.min !== undefined
-                                ? `≥ ${n1(row.min)}`
+                                ? `≥ ${fmt(row.min)}`
                                 : row.max !== undefined
-                                  ? `≤ ${n1(row.max)}`
+                                  ? `≤ ${fmt(row.max)}`
                                   : '—'}
                           </span>
                         </Td>
                         <Td className="text-center font-bold">
                           <span dir="ltr" className="tnum inline-block whitespace-nowrap">
-                            {digits === 2 ? n2(row.actual) : n1(row.actual)}
+                            {fmt(row.actual)}
                             {row.unit === '%' ? '%' : ''}
                           </span>
                           {row.unit !== '%' ? <span className="ms-1 text-[10px] font-normal text-ink-soft">{row.unit}</span> : null}
+                          {row.sub ? (
+                            <span dir="ltr" className="tnum mt-0.5 block text-[10px] font-normal text-ink-soft">
+                              = {row.sub}
+                            </span>
+                          ) : null}
                         </Td>
                         <Td className="text-center">
                           {!hasLimit ? (
                             <Badge>معلوماتي</Badge>
                           ) : okRow ? (
-                            <Badge tone="brand">داخل الحد</Badge>
+                            <Badge tone="brand">
+                              <Check size={11} strokeWidth={2} aria-hidden="true" />
+                              داخل الحد
+                            </Badge>
                           ) : (
-                            <Badge tone="danger">خارج الحد</Badge>
+                            <Badge tone="danger">
+                              <X size={11} strokeWidth={2} aria-hidden="true" />
+                              خارج الحد
+                            </Badge>
                           )}
                         </Td>
                       </tr>
@@ -456,7 +626,7 @@ export default function ResultView({
               </table>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 border-t border-line-soft px-4 py-3">
-              <span className="text-[11.5px] font-semibold text-ink-soft">قيود تانية:</span>
+              <span className="text-[11.5px] font-semibold text-ink-soft">قيود أخرى:</span>
               {result.checks
                 .filter((c) => OTHER_CHECK_IDS.includes(c.id))
                 .map((c) => (
@@ -468,6 +638,10 @@ export default function ResultView({
                   </Badge>
                 ))}
             </div>
+            <p className="border-t border-line-soft px-4 py-2 text-[10.5px] leading-relaxed text-ink-soft">
+              نسبة Ca:P محسوبة من قيم Ca وP قبل التقريب لخانتين، والأرقام التي بعد علامة = هي التي قُسمت فعلاً،
+              فحكم «داخل الحد» متوافق معها. وإذا قسمت الأرقام المعروضة (بخانتين) فقد يظهر فرق صغير من التقريب.
+            </p>
           </Card>
 
           {/* ── التوصيات والتنبيهات ── */}
@@ -518,8 +692,10 @@ export default function ResultView({
                 <li>• القيم الغذائية على أساس المادة الجافة، والتكلفة = مجموع (كجم طازج × السعر).</li>
                 <li>• مادة جافة الخلطة المحققة {n1(result.ration_dm_pct)}% (الحد الأدنى {req.ration_dm_min_pct}%).</li>
                 <li>• نسبة الخشن {n1(nut.forage_pct)}%، وNDF من الخشن {n1(nut.forage_ndf_pct)}%.</li>
-                <li>• منتجات القطن {n1(nut.cotton_pct)}% من المادة الجافة (الحد 15%).</li>
-                <li>• القيم التقديرية (ثقة منخفضة) مكتوب عليها في جداول الخامات، ومصادرها في تبويب المراجع.</li>
+                <li>• منتجات القطن {n1(nut.cotton_pct)}% من المادة الجافة (الحد {n1(result.checks.find((c) => c.id === 'cotton_max')?.limit ?? 15)}%).</li>
+                <li>• نسبة Ca:P مسموحة من {n1(req.ca_p_min_ratio)} إلى {n1(req.ca_p_max_ratio)}، والكالسيوم حتى {n2(req.ca_max_pct)}% من المادة الجافة.</li>
+                <li>• أي خامة أقل من 1% من المادة الجافة تظهر في تنبيه، وتُرفع إلى 1% إن لم يزد ذلك التكلفة أكثر من 2%.</li>
+                <li>• القيم التقديرية (ثقة منخفضة) مُعلَّمة في جداول الخامات، ومصادرها في تبويب المراجع.</li>
               </ul>
             </Card>
           </div>
@@ -530,13 +706,13 @@ export default function ResultView({
         <Card className="no-print mt-4 overflow-hidden">
           <SectionHeading
             title="خامات مقترحة لزيادة التحويل والتوفير"
-            hint="خامات متاحة في السوق بس مش مفعّلة عندك أو مالهاش سعر — اسأل عن سعرها وفعّلها في قسم «الخامات والأسعار» وشوف الفرق في التكلفة."
+            hint="خامات متاحة في السوق لكنها غير مفعّلة عندك أو بلا سعر — اسأل عن سعرها وفعّلها في قسم «الخامات والأسعار» ولاحظ الفرق في التكلفة."
           />
           <ul className="space-y-1.5 px-4 py-3.5 sm:px-5">
             {suggestions.map((x) => (
               <li key={x.id} className="rounded-lg bg-brand-soft px-3 py-2 text-[12px] leading-relaxed text-brand-dark">
                 <span className="font-bold">{x.name}</span> — {x.benefit}{' '}
-                <span className="text-[11px] text-ink-soft">({x.reason === 'no_price' ? 'مالهاش سعر' : 'مش مفعّلة'})</span>
+                <span className="text-[11px] text-ink-soft">({x.reason === 'no_price' ? 'بلا سعر' : 'غير مفعّلة'})</span>
               </li>
             ))}
           </ul>
@@ -545,8 +721,8 @@ export default function ResultView({
 
       <div className="mt-5 border-t border-line pt-3 text-[10.5px] leading-relaxed text-ink-soft">
         <p>
-          احتياجات CP و TDN من جدول الفئة في بياناتك، وحسابها من الوزن ومعدل النمو (NASEM) لسه مش منفذ. غير مغطى في
-          النسخة دي: عجول أقل من 150 كجم، الطلايق، أول 3 أسابيع حليب، الإجهاد الحراري، المعادن الصغرى.
+          احتياجات CP و TDN من جدول الفئة في بياناتك، وحسابها من الوزن ومعدل النمو (NASEM) غير منفذ بعد. غير مغطى في
+          هذه النسخة: عجول أقل من 150 كجم، الطلايق، أول 3 أسابيع حليب، الإجهاد الحراري، المعادن الصغرى.
         </p>
         <p className="mt-1">
           التقرير استرشادي، والمراجعة النهائية للطبيب البيطري / خبير التغذية. المصادر الكاملة في تبويب «المراجع والشفافية العلمية».

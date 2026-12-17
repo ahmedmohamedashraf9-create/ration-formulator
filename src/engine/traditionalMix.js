@@ -2,17 +2,17 @@
  * مقارنة الخلطة الذكية بالخلطة التقليدية
  * ======================================
  * الفكرة: نفس محرك solveRation ونفس احتياجات الفئة ونفس الحدود ونفس الأسعار اللي
- * كتبها المربي، بس على مجموعة خامات محدودة زي اللي المربي بيعملها بنفسه:
- *   - الخشن اللي المربي فعّله (من ingredients.json، فئة «خشن»).
+ * يكتبها المربي، لكن على مجموعة خامات محدودة كالتي يعدّها بنفسه:
+ *   - الخشن الذي فعّله المربي (من ingredients.json، فئة «خشن»).
  *   - ذرة صفراء مجروشة + كسب صويا 44% + ردة قمح.
  *   - الإضافات المعدنية: حجر جيري، ثنائي فوسفات كالسيوم، ملح طعام، بريمكس.
  *
- * الدهن المحمي وبيكربونات الصوديوم مش داخلين في المقارنة: دي أدوات تحسين في
- * الخلطة الذكية مش مكونات في خلطة تقليدية، ودخولها كان بيخلي تكلفة «التقليدية»
+ * الدهن المحمي وبيكربونات الصوديوم غير داخلين في المقارنة: فهما أدوات تحسين في
+ * الخلطة الذكية وليسا مكونين في خلطة تقليدية، ودخولهما كان يجعل تكلفة «التقليدية»
  * أعلى من الحقيقة (الدهن أغلى خامة في الملف).
  *
- * الأسماء بتتحول لـ id من ingredients.json نفسه — مفيش خامة مخترعة. لو اسم مش
- * موجود في الملف، بيتجاهل وبيرجع في missing_names.
+ * تُحوَّل الأسماء إلى id من ingredients.json نفسه — لا توجد خامة مخترعة. وإذا لم يكن
+ * الاسم موجوداً في الملف يُتجاهل ويُرجع في missing_names.
  */
 import { solveRation, FORAGE_CATEGORY } from './solveRation.js';
 
@@ -27,7 +27,7 @@ export const TRADITIONAL_MINERAL_NAMES = Object.freeze([
 
 const asKey = (v) => String(v);
 
-/** قائمة أسماء الخامات اللي بتدخل مقارنة الخلطة التقليدية (للتوضيح في الواجهة). */
+/** قائمة أسماء الخامات الداخلة في مقارنة الخلطة التقليدية (للتوضيح في الواجهة). */
 export function traditionalNames(ingredients) {
   return ingredients
     .filter((i) => i.category === FORAGE_CATEGORY || TRADITIONAL_CONCENTRATE_NAMES.includes(i.name) || TRADITIONAL_MINERAL_NAMES.includes(i.name))
@@ -37,7 +37,7 @@ export function traditionalNames(ingredients) {
 /**
  * ids الخلطة التقليدية: الخشن المفعّل + المركزات الثابتة + الإضافات المعدنية.
  * @param {Array} ingredients  ingredients.json
- * @param {Array} [enabledIngredients]  الخامات المفعّلة في الواجهة (id أو اسم)؛ لو مش موجودة يعني الكل مفعّل
+ * @param {Array} [enabledIngredients]  الخامات المفعّلة في الواجهة (id أو اسم)؛ وإن لم تُمرَّر فالمعنى أن الكل مفعّل
  */
 export function traditionalIngredientIds(ingredients, enabledIngredients) {
   const wanted = new Set([...TRADITIONAL_CONCENTRATE_NAMES, ...TRADITIONAL_MINERAL_NAMES]);
@@ -92,7 +92,7 @@ export function compareTraditionalMix({
       status: 'no_forage',
       ok: false,
       names,
-      message_ar: 'مفيش خشن مفعّل، والخلطة التقليدية لازم فيها خشن. فعّل خامة خشن واحدة على الأقل.',
+      message_ar: 'لا يوجد خشن مفعّل، والخلطة التقليدية يجب أن تحتوي خَشِناً. فعّل خامة خشن واحدة على الأقل.',
     };
   }
 
@@ -103,7 +103,7 @@ export function compareTraditionalMix({
       ok: false,
       names,
       missing_prices: missing,
-      message_ar: `ناقص سعر: ${missing.join('، ')}. المقارنة بالخلطة التقليدية محتاجة سعر كل خامة من خاماتها.`,
+      message_ar: `ناقص سعر: ${missing.join('، ')}. المقارنة بالخلطة التقليدية تحتاج سعر كل خامة من خاماتها.`,
     };
   }
 
@@ -126,7 +126,7 @@ export function compareTraditionalMix({
       names,
       message_ar:
         (res && res.message_ar) ||
-        'المحرك مرجعش حل للخلطة التقليدية بالخامات والأسعار الحالية، فمفيش رقم مقارنة.',
+        'لم يُرجع المحرك حلاً للخلطة التقليدية بالخامات والأسعار الحالية، فلا يوجد رقم مقارنة.',
       blockers: (res && res.blockers) || [],
     };
   }

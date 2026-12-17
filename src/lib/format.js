@@ -1,4 +1,4 @@
-// تنسيق أرقام: أرقام لاتينية وفاصلة عشرية عادية (اللي المربي متعوّد عليه).
+// تنسيق أرقام: أرقام لاتينية وفاصلة عشرية عادية (ما اعتاد عليه المربي).
 export const nf = (v, digits = 2) =>
   Number.isFinite(Number(v))
     ? Number(v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })

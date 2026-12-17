@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import { PAYMENT, hasPaymentNumber, hasContact } from '../lib/supabase.js';
 
 export default function PaywallModal({ onClose, trialLimit }) {
@@ -18,19 +19,24 @@ export default function PaywallModal({ onClose, trialLimit }) {
       <div className="w-full max-w-md rounded-t-2xl border border-line bg-card p-4 shadow-xl sm:rounded-2xl sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="text-[15px] font-bold">انتهت التجربة المجانية</h3>
-          <button type="button" onClick={onClose} className="rounded-lg border border-line px-2 py-1 text-xs text-ink-soft hover:bg-line-soft">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs text-ink-soft hover:bg-line-soft"
+          >
+            <X size={13} strokeWidth={1.6} aria-hidden="true" />
             إغلاق
           </button>
         </div>
 
         <p className="mt-2 text-[12.5px] leading-relaxed text-ink-soft">
-          استخدمت {trialLimit} حساب مجاني. لتفعيل الاشتراك، التحويل بيتم على {PAYMENT.methods}
-          {hasPaymentNumber ? ' على الرقم اللي تحت، ' : ' '}
-          وإرسال صورة التحويل، والاشتراك بيتفعّل يدوياً من لوحة الإدارة بعد التأكد من التحويل.
+          استخدمت {trialLimit} حساب مجاني. لتفعيل الاشتراك يتم التحويل عبر {PAYMENT.methods}
+          {hasPaymentNumber ? ' على الرقم أدناه، ' : ' '}
+          مع إرسال صورة التحويل، ويُفعّل الاشتراك يدوياً من لوحة الإدارة بعد التأكد من التحويل.
         </p>
 
         {hasPaymentNumber ? (
-          <div className="mt-3 rounded-xl border border-line bg-[#faf9f5] px-3 py-2.5">
+          <div className="mt-3 rounded-xl border border-line bg-paper px-3 py-2.5">
             <p className="text-[10.5px] font-semibold text-ink-soft">{PAYMENT.methods}</p>
             <div className="mt-1 flex items-center justify-between gap-2">
               <span dir="ltr" className="tnum text-[17px] font-extrabold tracking-wide">
@@ -47,12 +53,12 @@ export default function PaywallModal({ onClose, trialLimit }) {
           </div>
         ) : (
           <div className="mt-3 rounded-xl border border-amber-line bg-amber-soft px-3 py-2.5 text-[12.5px] leading-relaxed text-amber-ink">
-            رقم الدفع هيتم توفيره من العيادة / الإدارة. لسه مفيش رقم دفع مضبوط في التطبيق، فتواصل مع الإدارة لتفعيل حسابك.
+            سيتم توفير رقم الدفع من العيادة / الإدارة. لا يوجد رقم دفع مضبوط في التطبيق حالياً، فتواصل مع الإدارة لتفعيل حسابك.
           </div>
         )}
 
         {hasContact ? (
-          <div className="mt-2 rounded-xl border border-line bg-[#faf9f5] px-3 py-2.5">
+          <div className="mt-2 rounded-xl border border-line bg-paper px-3 py-2.5">
             <p className="text-[10.5px] font-semibold text-ink-soft">للتواصل وإرسال الإيصال</p>
             <a
               dir="ltr"
@@ -69,7 +75,7 @@ export default function PaywallModal({ onClose, trialLimit }) {
         {PAYMENT.price ? <p className="mt-2 text-[12px] font-semibold">سعر الاشتراك: {PAYMENT.price}</p> : null}
 
         <p className="mt-3 text-[10.5px] leading-relaxed text-ink-soft">
-          التفعيل مش أوتوماتيك: بيتعمل من لوحة الإدارة بعد مراجعة التحويل. لو حوّلت بالفعل، ابعت الإيصال للإدارة وهيتفعّل حسابك.
+          التفعيل ليس آلياً: يتم من لوحة الإدارة بعد مراجعة التحويل. وإذا كنت قد حوّلت بالفعل، أرسل الإيصال إلى الإدارة وسيُفعّل حسابك.
         </p>
       </div>
     </div>
