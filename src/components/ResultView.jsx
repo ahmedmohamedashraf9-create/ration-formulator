@@ -48,10 +48,14 @@ const NUTRIENT_ROWS = (req, nut) => [
 
 const OTHER_CHECK_IDS = ['sum100', 'forage_min', 'forage_max', 'forage_ndf_min', 'cotton_max', 'ration_dm_min'];
 
-// وقت آخر نتيجة محفوظة في المتصفح، بصيغة عربية واضحة
+// وقت آخر نتيجة محفوظة في المتصفح: تاريخ ووقت بأرقام لاتينية وبفاصل واحد،
+// حتى لا يختلط اتجاه النص (ص/م) مع اتجاه التاريخ داخل السطر العربي.
 function savedAtAr(iso) {
   try {
-    return new Date(iso).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
+    const d = new Date(iso);
+    const date = d.toLocaleDateString('ar-EG-u-nu-latn', { year: 'numeric', month: '2-digit', day: '2-digit' });
+    const time = d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit', hour12: false });
+    return `${date} · ${time}`;
   } catch {
     return '—';
   }
@@ -169,11 +173,8 @@ export default function ResultView({
           <span className="flex items-start gap-2">
             <History size={14} strokeWidth={1.8} aria-hidden="true" className="mt-0.5 shrink-0" />
             <span>
-              هذه آخر نتيجة محفوظة على جهازك من{' '}
-              <span dir="ltr" className="num">
-                {savedAtAr(savedAt)}
-              </span>{' '}
-              — تعود تلقائياً بعد إعادة تحميل الصفحة دون استهلاك تجربة جديدة.
+              هذه آخر نتيجة محفوظة على جهازك من <span className="num font-semibold text-ink">{savedAtAr(savedAt)}</span> — تعود
+              تلقائياً بعد إعادة تحميل الصفحة دون استهلاك تجربة جديدة.
             </span>
           </span>
           <Button variant="secondary" size="sm" icon={X} onClick={onClearSaved}>
