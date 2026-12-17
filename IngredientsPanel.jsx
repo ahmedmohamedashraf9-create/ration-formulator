@@ -1,3 +1,4 @@
+import { FlaskConical } from 'lucide-react';
 import { Badge, Toggle } from './ui.jsx';
 import { n2, GROUP_LABELS } from '../lib/format.js';
 
@@ -59,10 +60,11 @@ export default function IngredientsPanel({ ingredients, enabled, prices, lab, on
                     <button
                       type="button"
                       onClick={() => onOpenLab(ing)}
-                      className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold ${
                         hasLab ? 'border-brand bg-brand-soft text-brand' : 'border-line text-ink-soft hover:bg-line-soft'
                       }`}
                     >
+                      <FlaskConical size={12} strokeWidth={1.6} aria-hidden="true" />
                       {hasLab ? 'تعديل التحليل' : 'تحليل معمل'}
                     </button>
                   </div>
@@ -73,7 +75,7 @@ export default function IngredientsPanel({ ingredients, enabled, prices, lab, on
         );
       })}
       <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
-        الخامات غير المفعّلة تُستبعد من الحل تماماً. الأسعار اللي تدخلها محفوظة في المتصفح.
+        الخامات غير المفعّلة تُستبعد من الحل تماماً. الأسعار التي تدخلها محفوظة في المتصفح.
       </p>
     </div>
   );

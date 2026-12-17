@@ -1,7 +1,7 @@
 // عناصر واجهة صغيرة مشتركة.
 export function Card({ children, className = '', as: Tag = 'section', ...rest }) {
   return (
-    <Tag className={`card rounded-2xl border border-line bg-card shadow-[0_1px_2px_rgba(35,41,31,0.05)] ${className}`} {...rest}>
+    <Tag className={`card rounded-2xl border border-line bg-card shadow-soft ${className}`} {...rest}>
       {children}
     </Tag>
   );

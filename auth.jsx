@@ -73,8 +73,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   /**
-   * بيطلب من السيرفر يسمح بحسابة واحدة. العدّاد والتجربة بيتحكموا من قاعدة البيانات
-   * (دالة request_calculation)، مش من المتصفح.
+   * يطلب من السيرفر السماح بحسابة واحدة. العدّاد والتجربة يُتحكَّم فيهما من قاعدة البيانات
+   * (دالة request_calculation)، لا من المتصفح.
    * لو الطلب فشل (شبكة/إعداد) بنسمح بالمحاولة مع تنبيه — التفاصيل في README.
    */
   const requestCalculation = useCallback(async () => {
@@ -83,9 +83,9 @@ export function AuthProvider({ children }) {
     try {
       const { data, error } = await supabase.rpc('request_calculation');
       if (error) {
-        // الخطأ يتطبع في الكونسول صريح عشان يبان لو دالة السيرفر مش موجودة أو مرفوضة
-        console.error('[trial] فشل استدعاء request_calculation — العداد مش هيتحدّث من السيرفر:', error.message || error);
-        // العداد ما بيتزوّدش محلياً في الحالة دي: اللي معروض هو آخر قيمة معروفة بس
+        // يُطبع الخطأ في وحدة التحكم صراحةً ليظهر إن كانت دالة السيرفر غير موجودة أو مرفوضة
+        console.error('[trial] فشل استدعاء request_calculation — لن يتحدث العداد من السيرفر:', error.message || error);
+        // لا يزيد العداد محلياً في هذه الحالة: المعروض هو آخر قيمة معروفة فقط
         setProfile((p) => ({ ...p, trial_source: 'error' }));
         return { allowed: true, degraded: true, message: error.message };
       }
@@ -103,8 +103,8 @@ export function AuthProvider({ children }) {
         return { allowed: false, reason: payload.reason || 'trial_exhausted', ...payload };
       }
       // العداد في الهيدر لازم يزيد فوراً بعد الحساب الناجح، من غير Refresh.
-      // لو السيرفر ما رجّعش trial_used (أو رجّع رقم أقل من المتوقع) بنزوّد محلياً
-      // وبنطبع خطأ واضح في الكونسول لأن ده معناه إن الدالة السحابية مش بتحدّث العداد.
+      // إذا لم يُرجع السيرفر trial_used (أو أرجع رقماً أقل من المتوقع) نزيده محلياً
+      // ونطبع خطأ واضحاً في وحدة التحكم لأن هذا يعني أن الدالة السحابية لا تحدّث العداد.
       setProfile((p) => {
         const prevUsed = Number(p.trial_used) || 0;
         const nextLimit = limit ?? p.trial_limit;
@@ -144,11 +144,11 @@ export function useAuth() {
 
 function translateAuthError(message) {
   const m = String(message || '').toLowerCase();
-  if (m.includes('invalid login credentials')) return 'الإيميل أو الباسورد غلط.';
-  if (m.includes('email not confirmed')) return 'لازم تأكد الإيميل الأول من الرسالة اللي وصلتك.';
-  if (m.includes('user already registered')) return 'الإيميل ده مسجل بالفعل — جرّب تسجيل الدخول.';
-  if (m.includes('password should be at least')) return 'الباسورد قصير — 6 حروف على الأقل.';
-  if (m.includes('unable to validate email')) return 'صيغة الإيميل غير صحيحة.';
-  if (m.includes('rate limit') || m.includes('too many')) return 'محاولات كتير — استنى شوية وجرّب تاني.';
+  if (m.includes('invalid login credentials')) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  if (m.includes('email not confirmed')) return 'يجب تأكيد البريد الإلكتروني أولاً من الرسالة التي وصلتك.';
+  if (m.includes('user already registered')) return 'هذا البريد مسجل بالفعل — جرّب تسجيل الدخول.';
+  if (m.includes('password should be at least')) return 'كلمة المرور قصيرة — 6 أحرف على الأقل.';
+  if (m.includes('unable to validate email')) return 'صيغة البريد الإلكتروني غير صحيحة.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'محاولات كثيرة — انتظر قليلاً ثم حاول مرة أخرى.';
   return message;
 }

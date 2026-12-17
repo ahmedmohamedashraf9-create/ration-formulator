@@ -17,6 +17,7 @@ import IngredientsPanel from './components/IngredientsPanel.jsx';
 import LabModal from './components/LabModal.jsx';
 import ResultView from './components/ResultView.jsx';
 import ReferencesView from './components/ReferencesView.jsx';
+import { BookOpen, Calculator, CheckCheck, CircleSlash, RotateCcw, Sparkles } from 'lucide-react';
 
 const { ingredients, requirements, bounds, engineRules, sources, pricesSample } = data;
 const BICARB_ID = ingredients.find((i) => i.name === 'بيكربونات صوديوم')?.id;
@@ -60,16 +61,16 @@ function Shell() {
   const [gateNotice, setGateNotice] = useState(null);
   const [solving, setSolving] = useState(false);
 
-  // آخر نتيجة محفوظة مربوطة بالحساب نفسه: مفتاح التخزين بيتضمن هوية الحساب،
-  // فمفيش نتيجة حساب تظهر لحساب تاني على نفس المتصفح. وقبل ما نعرف مين داخل
-  // (ready = false) مفيش أي نتيجة محفوظة بتتعرض خالص.
+  // آخر نتيجة محفوظة مرتبطة بالحساب نفسه: مفتاح التخزين يتضمن هوية الحساب،
+  // فلا تظهر نتيجة حساب لحساب آخر على المتصفح نفسه. وقبل تحديد الحساب
+  // (ready = false) لا تُعرض أي نتيجة محفوظة.
   const ownerKey = !isSupabaseConfigured ? 'local' : user?.id ? `u-${user.id}` : null;
   const [loadedOwner, setLoadedOwner] = useState(undefined);
 
   useEffect(() => {
     if (!ready) return;
     if (loadedOwner === ownerKey) return;
-    // نتيجة الحساب اللي كان داخل بتتشال من الشاشة قبل أي عرض
+    // تُزال نتيجة الحساب السابق من الشاشة قبل أي عرض
     setResult(null);
     setComparison(null);
     setAdditions(null);
@@ -78,7 +79,7 @@ function Shell() {
     setSavedAt(null);
     setView('form');
     setLoadedOwner(ownerKey);
-    remove('lastResult'); // مفتاح قديم غير مربوط بحساب (نسخة سابقة) — بيتشال
+    remove('lastResult'); // مفتاح قديم غير مرتبط بحساب (نسخة سابقة) — يُحذف
     if (!ownerKey) return;
     const snap = load(`lastResult:${ownerKey}`, null);
     if (snap && snap.result) {
@@ -133,9 +134,9 @@ function Shell() {
     const salt = Number(doses.salt);
     const premix = Number(doses.premix);
     if (!Number.isFinite(salt) || salt < 0 || salt > 2)
-      return 'جرعة الملح خارج حدود الإدخال التقنية في التطبيق (0–2% من المادة الجافة). دي حدود إدخال قابلة للتعديل في الكود، مش توصية تغذية.';
+      return 'جرعة الملح خارج حدود الإدخال التقنية في التطبيق (0–2% من المادة الجافة). هذه حدود إدخال قابلة للتعديل في الكود، وليست توصية تغذية.';
     if (!Number.isFinite(premix) || premix < 0 || premix > 3)
-      return 'جرعة البريمكس خارج حدود الإدخال التقنية في التطبيق (0–3% من المادة الجافة). دي حدود إدخال قابلة للتعديل في الكود، مش توصية تغذية.';
+      return 'جرعة البريمكس خارج حدود الإدخال التقنية في التطبيق (0–3% من المادة الجافة). هذه حدود إدخال قابلة للتعديل في الكود، وليست توصية تغذية.';
     return null;
   }, [doses]);
 
@@ -190,8 +191,8 @@ function Shell() {
       engineRules,
     });
     // المقارنة بالخلطة التقليدية: نفس المحرك على خامات محدودة وبنفس الأسعار.
-    // بتتحسب مرة واحدة مع الحساب، والنتيجة بتتبعت للتقرير جاهزة.
-    // الإضافات اليومية: بتتحسب بره المحرك وبتتضاف على التكلفة، ومش قيد على الخلطة
+    // تُحسب مرة واحدة مع الحساب، وتُرسل النتيجة إلى التقرير جاهزة.
+    // الإضافات اليومية: تُحسب خارج المحرك وتُضاف إلى التكلفة، وليست قيداً على الخلطة
     const nextAdditions = computeAdditions(addons);
     const nextBinder = res.ok ? needsMycotoxinBinder(res.ingredients) : false;
     const nextSuggestions = suggestIngredients({
@@ -221,7 +222,7 @@ function Shell() {
     setSuggestions(nextSuggestions);
     setComparison(nextComparison);
 
-    // حفظ آخر نتيجة على الجهاز: إعادة تحميل الصفحة مش بتضيّع النتيجة ولا بتستهلك تجربة جديدة
+    // حفظ آخر نتيجة على الجهاز: إعادة تحميل الصفحة لا تُفقد النتيجة ولا تستهلك تجربة جديدة
     const snapshot = {
       result: res,
       comparison: nextComparison,
@@ -238,7 +239,7 @@ function Shell() {
   };
 
   // بوابة الحساب: التحقق من التجربة/الاشتراك قبل الحساب.
-  // لو Supabase مش مضبوط، التطبيق يفتح مفتوح للتجربة المحلية.
+  // إذا لم يكن Supabase مضبوطاً، يفتح التطبيق مفتوحاً للتجربة المحلية.
   const solve = async () => {
     if (doseError) {
       setGateNotice(null);
@@ -250,7 +251,7 @@ function Shell() {
       return;
     }
     if (!user) {
-      setAuthReason('سجّل الدخول الأول عشان نعرف حسابك وتحسب تجربتك المجانية.');
+      setAuthReason('سجّل الدخول أولاً لنربط الحساب وتُحسب تجربتك المجانية.');
       setAuthOpen(true);
       return;
     }
@@ -262,44 +263,54 @@ function Shell() {
       return;
     }
     if (gate.degraded) {
-      setGateNotice('تعذر التحقق من حسابك دلوقتي، فهنكمل الحساب. لو الحساب مش مفعل هيظهرلك التنبيه تاني.');
+      setGateNotice('تعذر التحقق من حسابك الآن، وسيُستكمل الحساب. إذا لم يكن الحساب مفعّلاً فسيظهر التنبيه مرة أخرى.');
     }
     runSolve();
   };
 
   return (
     <div className="min-h-screen bg-paper">
-      <header className="no-print sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">
+      <header className="no-print sticky top-0 z-30 border-b border-brand-deep/50 bg-brand text-white shadow-sm">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-[15px] font-black text-white">ع</span>
+            <span className="brand-tile flex h-11 w-11 shrink-0 items-center justify-center rounded-xl p-1">
+              <img src="/logo.png" alt="شعار علفة رابح" width="36" height="36" className="h-full w-full object-contain" />
+            </span>
             <div>
-              <h1 className="text-[15px] font-extrabold leading-tight">مقنن العليقة الذكي</h1>
-              <p className="text-[10.5px] leading-tight text-ink-soft">أقل تكلفة · على أساس المادة الجافة · 11 فئة</p>
+              <h1 className="text-[15px] font-extrabold leading-tight">
+                علفة رابح <span className="text-gold">|</span> Alfet Rabeh
+              </h1>
+              <p className="mt-0.5 text-[10.5px] leading-tight text-white/75">إعداد وإشراف علمي: د. سماح رابح — طب بيطري</p>
             </div>
           </div>
-          <div className="ms-auto flex items-center gap-2">
-            <AccountChip onOpenAuth={() => { setAuthReason(''); setAuthOpen(true); }} onOpenPaywall={() => setPaywallOpen(true)} />
-          </div>
-          <nav className="flex items-center gap-1 rounded-xl border border-line bg-card p-1">
+          <nav className="flex items-center gap-1 rounded-xl border border-white/20 bg-white/10 p-1">
             <button
               type="button"
               onClick={() => {
                 setTab('calc');
                 setView('form');
               }}
-              className={`rounded-lg px-3 py-1.5 text-[12.5px] font-bold ${tab === 'calc' ? 'bg-brand text-white' : 'text-ink-soft hover:bg-line-soft'}`}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-bold transition-colors ${
+                tab === 'calc' ? 'bg-gold text-[#1e2a22]' : 'text-white/80 hover:bg-white/10'
+              }`}
             >
+              <Calculator size={15} strokeWidth={1.6} aria-hidden="true" />
               الحاسبة
             </button>
             <button
               type="button"
               onClick={() => setTab('refs')}
-              className={`rounded-lg px-3 py-1.5 text-[12.5px] font-bold ${tab === 'refs' ? 'bg-brand text-white' : 'text-ink-soft hover:bg-line-soft'}`}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-bold transition-colors ${
+                tab === 'refs' ? 'bg-gold text-[#1e2a22]' : 'text-white/80 hover:bg-white/10'
+              }`}
             >
+              <BookOpen size={15} strokeWidth={1.6} aria-hidden="true" />
               المراجع والشفافية العلمية
             </button>
           </nav>
+          <div className="ms-auto flex items-center gap-2">
+            <AccountChip onOpenAuth={() => { setAuthReason(''); setAuthOpen(true); }} onOpenPaywall={() => setPaywallOpen(true)} />
+          </div>
         </div>
       </header>
 
@@ -336,15 +347,15 @@ function Shell() {
           <div className="space-y-3.5">
             {isSupabaseConfigured && !user ? (
               <Notice tone="brand" title="الحساب">
-                التطبيق شغال بحساب: سجّل الدخول (أو اعمل حساب) عشان تحسب. في تجربة مجانية محدودة، والاشتراك بيتفعل بعد التحويل.
+                التطبيق يعمل بحساب: سجّل الدخول (أو أنشئ حساباً) لإجراء الحساب. هناك تجربة مجانية محدودة، ويُفعّل الاشتراك بعد التحويل.
               </Notice>
             ) : null}
-            <Notice tone="amber" title="النسخة دي بتغطي 11 فئة">
-              مش مغطى في النسخة الحالية: {NOT_COVERED_AR.join('، ')}. لو حيوانك من دول، النتيجة استرشادية ومحتاجة مراجعة طبيب.
+            <Notice tone="amber" title="تغطي هذه النسخة 11 فئة">
+              غير مغطى في النسخة الحالية: {NOT_COVERED_AR.join('، ')}. وإذا كان حيوانك من هذه الفئات فالنتيجة استرشادية وتحتاج مراجعة الطبيب.
             </Notice>
 
             <Card className="overflow-hidden">
-              <SectionHeading step="١" title="اختار الفئة" hint="كل فئة لها احتياجاتها وحدودها من ملفات بياناتك" aside={<Badge tone="brand">مادة جافة مأكولة {req.dmi_kg_day} كجم/يوم</Badge>} />
+              <SectionHeading step="١" title="اختر الفئة" hint="لكل فئة احتياجاتها وحدودها من ملفات البيانات" aside={<Badge tone="brand">مادة جافة مأكولة {req.dmi_kg_day} كجم/يوم</Badge>} />
               <CategoryPicker requirements={requirements} value={category} onChange={setCategory} />
             </Card>
 
@@ -352,7 +363,7 @@ function Shell() {
               <SectionHeading
                 step="٢"
                 title="الخامات والأسعار"
-                hint="فعّل اللي متاح عندك، واكتب سعر الكيلو الطازج. آخر أسعار تكتبها محفوظة في المتصفح."
+                hint="فعّل ما هو متاح لديك، واكتب سعر الكيلو الطازج. تُحفظ آخر الأسعار المدخلة في المتصفح."
                 aside={
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge>
@@ -361,29 +372,33 @@ function Shell() {
                     <button
                       type="button"
                       onClick={fillSample}
-                      className="rounded-lg border border-amber-line bg-amber-soft px-2.5 py-1 text-[11.5px] font-bold text-amber-ink hover:brightness-[0.98]"
+                      className="flex items-center gap-1 rounded-lg border border-gold-line bg-gold-soft px-2.5 py-1 text-[11.5px] font-bold text-amber-ink hover:brightness-[0.98]"
                     >
+                      <Sparkles size={13} strokeWidth={1.6} aria-hidden="true" />
                       تعبئة أسعار استرشادية للتجربة
                     </button>
                     <button
                       type="button"
                       onClick={() => setEnabled(defaultEnabled())}
-                      className="rounded-lg border border-line px-2.5 py-1 text-[11.5px] font-semibold text-ink-soft hover:bg-line-soft"
+                      className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11.5px] font-semibold text-ink-soft hover:bg-line-soft"
                     >
+                      <CheckCheck size={13} strokeWidth={1.6} aria-hidden="true" />
                       تفعيل الكل
                     </button>
                     <button
                       type="button"
                       onClick={disableAll}
-                      className="rounded-lg border border-line px-2.5 py-1 text-[11.5px] font-semibold text-ink-soft hover:bg-line-soft"
+                      className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11.5px] font-semibold text-ink-soft hover:bg-line-soft"
                     >
+                      <CircleSlash size={13} strokeWidth={1.6} aria-hidden="true" />
                       تعطيل الكل
                     </button>
                     <button
                       type="button"
                       onClick={resetPrices}
-                      className="rounded-lg border border-line px-2.5 py-1 text-[11.5px] font-semibold text-ink-soft hover:bg-line-soft"
+                      className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11.5px] font-semibold text-ink-soft hover:bg-line-soft"
                     >
+                      <RotateCcw size={13} strokeWidth={1.6} aria-hidden="true" />
                       تصفير الأسعار
                     </button>
                   </div>
@@ -392,7 +407,7 @@ function Shell() {
               {usedSample ? (
                 <div className="px-4 pt-3">
                   <Notice tone="amber">
-                    الأسعار دي <strong>استرشادية للتجربة فقط</strong> (أرقام تجريبية مش أسعار سوق). اكتب أسعارك الحقيقية قبل أي
+                    هذه الأسعار <strong>استرشادية للتجربة فقط</strong> (أرقام تجريبية وليست أسعار السوق). اكتب أسعارك الحقيقية قبل أي
                     قرار شراء.
                   </Notice>
                 </div>
@@ -413,14 +428,14 @@ function Shell() {
               <SectionHeading
                 step="٣"
                 title="إضافات رفع التحويل وحماية القطيع"
-                hint="اختيارية — جرعة بالجرام للرأس في اليوم، وسعر الكيلو لو متاح. بتتضاف على التكلفة اليومية، ومش بتدخل في معادلة أقل تكلفة ولا في قيود الخلطة."
+                hint="اختيارية — جرعة بالجرام للرأس يومياً، وسعر الكيلو إن توفّر. تُضاف إلى التكلفة اليومية، ولا تدخل في معادلة أقل تكلفة ولا في قيود الخلطة."
                 aside={
                   addonPreview.has_cost ? (
                     <Badge tone="brand">{n2(addonPreview.total)} ج.م/يوم</Badge>
                   ) : anyAddonOn ? (
-                    <Badge tone="amber">مفعّلة — محتاجة سعر</Badge>
+                    <Badge tone="amber">مفعّلة — تحتاج سعراً</Badge>
                   ) : (
-                    <Badge>مقفولة</Badge>
+                    <Badge>غير مفعّلة</Badge>
                   )
                 }
               />
@@ -439,7 +454,7 @@ function Shell() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Toggle checked={!!v.on} onChange={(next) => setAddon(a.key, { on: next })} label={a.name} id={`addon-${a.key}`} />
                           <span className="text-[13px] font-bold">{a.name}</span>
-                          {a.key === BINDER_KEY ? <Badge tone="amber">مهمة مع الذرة والسيلاج وDDGS</Badge> : null}
+                          {a.key === BINDER_KEY ? <Badge tone="amber">مهمة مع الذرة والسيلاج وكسب الذرة DDGS</Badge> : null}
                         </div>
                         <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
                           {a.benefit} · {a.dose_note}
@@ -475,7 +490,7 @@ function Shell() {
                           />
                         </label>
                         <span className="w-20 shrink-0 pb-1.5 text-[11.5px] font-bold text-ink-soft">
-                          {cost !== null ? `${n2(cost)} ج.م/يوم` : v.on ? 'محتاج سعر' : '—'}
+                          {cost !== null ? `${n2(cost)} ج.م/يوم` : v.on ? 'يحتاج سعراً' : '—'}
                         </span>
                       </div>
                     </div>
@@ -485,7 +500,7 @@ function Shell() {
             </Card>
 
             <Card className="overflow-hidden">
-              <SectionHeading step="٤" title="الجرعات الثابتة والبيكربونات" hint="الملح والبريمكس جرعة ثابتة من بطاقة المنتج — والبيكربونات اختيارية تماماً في كل الفئات (الحد الأدنى 0)" />
+              <SectionHeading step="٤" title="الجرعات الثابتة والبيكربونات" hint="الملح والبريمكس جرعة ثابتة من بطاقة المنتج، والبيكربونات اختيارية في جميع الفئات (الحد الأدنى 0)" />
               <div className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-3 sm:px-5">
                 <label className="block">
                   <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">ملح طعام (% من المادة الجافة)</span>
@@ -511,16 +526,16 @@ function Shell() {
                     className="tnum w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                   />
                 </label>
-                <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-[#faf9f5] px-3 py-2">
+                <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-paper px-3 py-2">
                   <span>
                     <span className="block text-[12.5px] font-bold">بيكربونات صوديوم</span>
-                    <span className="block text-[10.5px] text-ink-soft">اختيارية — تظهر توصية عند ارتفاع النشا أو قلة الخشن</span>
+                    <span className="block text-[10.5px] text-ink-soft">اختيارية — تظهر التوصية عند ارتفاع النشا أو نقص الألياف الخشنة</span>
                   </span>
                   <input
                     type="checkbox"
                     checked={bicarb}
                     onChange={(e) => setBicarb(e.target.checked)}
-                    className="h-4 w-4 accent-[#1f6f4a]"
+                    className="h-4 w-4 accent-[#234b38]"
                   />
                 </label>
               </div>
@@ -535,7 +550,7 @@ function Shell() {
                   </p>
                   {isSupabaseConfigured ? (
                     <p className="text-[11px] leading-relaxed text-ink-soft">
-                      التجربة المجانية محتاجة تسجيل دخول سريع بالإيميل (حساب واحد = تجربة حساب واحدة).
+                      التجربة المجانية تتطلب تسجيل دخول سريع بالبريد الإلكتروني (حساب واحد = تجربة واحدة).
                       {PAYMENT.price ? ` سعر الاشتراك: ${PAYMENT.price}.` : ''}
                       {hasPaymentNumber ? ` للاشتراك: ${PAYMENT.number} (${PAYMENT.methods}).` : ''}
                     </p>
@@ -550,9 +565,10 @@ function Shell() {
                   type="button"
                   onClick={solve}
                   disabled={solving || Boolean(doseError)}
-                  className="w-full rounded-xl bg-brand px-5 py-2.5 text-[13.5px] font-extrabold text-white shadow-sm hover:bg-brand-dark disabled:opacity-60 sm:w-auto"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-[13.5px] font-extrabold text-white shadow-sm transition-colors hover:bg-brand-dark disabled:opacity-60 sm:w-auto"
                 >
-                  {solving ? 'بنحسب…' : 'احسب أقل تكلفة'}
+                  <Calculator size={17} strokeWidth={1.6} aria-hidden="true" />
+                  {solving ? 'جارٍ الحساب…' : 'احسب أقل تكلفة'}
                 </button>
               </div>
             </Card>
@@ -560,11 +576,18 @@ function Shell() {
         )}
       </main>
 
-      <footer className="no-print border-t border-line bg-card px-3 py-4 text-center text-[10.5px] leading-relaxed text-ink-soft sm:px-5">
-        القيم الغذائية على أساس المادة الجافة · التكلفة = مجموع (كجم طازج × السعر) ·{' '}
-        {isSupabaseConfigured
-          ? 'التطبيق بحساب مجاني بيسمح بتجربة حساب واحدة، والاشتراك بيتفعّل بعد التحويل · أسعارك محفوظة على جهازك.'
-          : 'نسخة تجريبية محلية بدون حساب · أسعارك محفوظة على جهازك.'}
+      <footer className="no-print border-t border-line bg-card px-3 py-5 text-center text-[10.5px] leading-relaxed text-ink-soft sm:px-5">
+        <p className="text-[12px] font-extrabold text-ink">
+          علفة رابح <span className="text-gold">|</span> Alfet Rabeh
+        </p>
+        <p className="mt-0.5 text-[11px] font-semibold text-brand">إعداد وإشراف علمي: د. سماح رابح — طب بيطري</p>
+        <p className="mt-1.5">أقل تكلفة · على أساس المادة الجافة · 11 فئة إنتاجية</p>
+        <p className="mt-1.5">
+          القيم الغذائية على أساس المادة الجافة · التكلفة = مجموع (كجم طازج × السعر) ·{' '}
+          {isSupabaseConfigured
+            ? 'التطبيق بحساب مجاني يسمح بتجربة واحدة لكل حساب، ويُفعّل الاشتراك بعد التحويل · أسعارك محفوظة على جهازك.'
+            : 'نسخة تجريبية محلية بدون حساب · أسعارك محفوظة على جهازك.'}
+        </p>
       </footer>
 
       {authOpen ? (

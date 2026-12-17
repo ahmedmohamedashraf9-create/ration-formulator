@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Eraser, FlaskConical, X } from 'lucide-react';
 import { LAB_LIMITS, validateLabPatch } from '../engine/solveRation.js';
 
 const FIELDS = [
@@ -46,12 +47,12 @@ export default function LabModal({ ingredient, values, onClose, onSave }) {
       if (raw === '' || raw === null || raw === undefined) continue;
       const num = Number(raw);
       if (!Number.isFinite(num)) {
-        setErrors([`القيمة المدخلة في «${LAB_LIMITS[k]?.label || k}» مش رقم.`]);
+        setErrors([`القيمة المدخلة في «${LAB_LIMITS[k]?.label || k}» ليست رقماً.`]);
         return;
       }
       if (num !== Number(ingredient[k])) out[k] = num;
     }
-    // نفس تحقق المحرك بالظبط، فالرسالة اللي هنا هي اللي هتظهر من الحساب كمان
+    // التحقق مطابق تماماً لتحقق المحرك، فالرسالة هنا هي نفسها التي تظهر عند الحساب
     const problems = validateLabPatch(out, ingredient.name);
     if (problems.length > 0) {
       setErrors(problems);
@@ -73,12 +74,21 @@ export default function LabModal({ ingredient, values, onClose, onSave }) {
       <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-line bg-card p-4 shadow-xl sm:max-w-lg sm:rounded-2xl sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-[15px] font-bold">تحليل معمل — {ingredient.name}</h3>
+            <h3 className="flex items-center gap-1.5 text-[15px] font-bold">
+              <FlaskConical size={16} strokeWidth={1.6} aria-hidden="true" />
+              تحليل معمل — {ingredient.name}
+            </h3>
             <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
-              اترك الخانة فاضية لاستخدام القيمة المرجعية. اللي تكتبه هنا يحل محل المرجعي في الحساب (قاعدة DM الفعلي).
+              اترك الخانة فارغة لاستخدام القيمة المرجعية. ما تكتبه هنا يحل محل المرجعي في الحساب (قاعدة المادة الجافة الفعلية).
             </p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg border border-line px-2 py-1 text-xs text-ink-soft hover:bg-line-soft" aria-label="إغلاق">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs text-ink-soft hover:bg-line-soft"
+            aria-label="إغلاق"
+          >
+            <X size={13} strokeWidth={1.6} aria-hidden="true" />
             إغلاق
           </button>
         </div>
@@ -110,7 +120,7 @@ export default function LabModal({ ingredient, values, onClose, onSave }) {
 
         {errors.length > 0 ? (
           <div role="alert" className="mt-3 rounded-lg border border-danger-line bg-danger-soft px-3 py-2 text-[11.5px] leading-relaxed text-danger">
-            <p className="mb-1 font-bold">القيم دي غير منطقية ومش هتتحفظ:</p>
+            <p className="mb-1 font-bold">هذه القيم غير منطقية ولن تُحفظ:</p>
             <ul className="list-disc ps-4">
               {errors.map((e) => (
                 <li key={e}>{e}</li>
@@ -120,18 +130,19 @@ export default function LabModal({ ingredient, values, onClose, onSave }) {
         ) : null}
 
         <p className="mt-3 rounded-lg bg-line-soft px-3 py-2 text-[11px] leading-relaxed text-ink-soft">
-          القيم الغذائية كلها على أساس المادة الجافة. لو التحليل بيقول نسبة على الطازج، حوّلها: القيمة ÷ (DM% ÷ 100).
-          المادة الجافة لازم أكبر من 0 وأقل من أو تساوي 100، وباقي العناصر غير سالبة (TDN ممكن يزيد عن 100 لأنه مكافئ طاقة).
-          الحدود اللي جنب كل خانة هي <strong>حدود إدخال تقنية</strong> للتحقق من منطق الأرقام، مش توصيات تغذية.
+          القيم الغذائية كلها على أساس المادة الجافة. وإذا كان التحليل يعطي نسبة على الطازج فحوّلها: القيمة ÷ (DM% ÷ 100).
+          المادة الجافة يجب أن تكون أكبر من 0 وأقل من أو تساوي 100، وباقي العناصر غير سالبة (TDN يمكن أن يزيد عن 100 لأنه مكافئ طاقة).
+          الحدود بجانب كل خانة هي <strong>حدود إدخال تقنية</strong> للتحقق من منطق الأرقام، وليست توصيات تغذية.
         </p>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={clearNow}
-            className="rounded-lg border border-line px-3 py-2 text-[12.5px] font-semibold text-ink-soft hover:bg-line-soft"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[12.5px] font-semibold text-ink-soft hover:bg-line-soft"
           >
-            مسح التحليل (استخدام المرجعي) — يتطبق فوراً
+            <Eraser size={14} strokeWidth={1.6} aria-hidden="true" />
+            مسح التحليل (استخدام المرجعي) — يُطبّق فوراً
           </button>
           <button type="button" onClick={save} className="rounded-lg bg-brand px-4 py-2 text-[12.5px] font-bold text-white hover:bg-brand-dark">
             حفظ التحليل

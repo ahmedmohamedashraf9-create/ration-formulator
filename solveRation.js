@@ -7,7 +7,7 @@
  * أساس الحساب (مهم قبل أي تعديل):
  *  - قيم الخامات الغذائية (CP, TDN, NDF, النشا, EE, Ca, P) على أساس المادة الجافة DM،
  *    وكل الاحتياجات في requirements.json على نفس الأساس. مثال يثبت ذلك: سيلاج الذرة
- *    DM 32% وNDF 45% وCP 8.5% — دي أرقام على المادة الجافة مش على الطازج.
+ *    DM 32% وNDF 45% وCP 8.5% — هذه أرقام على المادة الجافة لا على الطازج.
  *  - المتغير x_i = نسبة الخامة i من إجمالي المادة الجافة المأكولة، ومجموعها 100%.
  *  - كجم طازج للخامة = (المادة الجافة المأكولة × نسبة الخامة) ÷ DM%  [قاعدة "كمية طازجة"].
  *  - الهدف: أقل تكلفة = مجموع (كجم طازج × السعر)                    [قاعدة "الهدف"].
@@ -19,7 +19,7 @@ import solver from 'javascript-lp-solver';
 // ── ثوابت مستخرجة من البيانات والقواعد ────────────────────────────────────────
 export const FORAGE_CATEGORY = 'خشن';                 // الخشن = الفئة "خشن" في ingredients.json
 export const COTTON_IDS = Object.freeze([13, 14, 15]); // كسب قطن مقشور، كسب قطن غير مقشور، بذرة قطن كاملة
-export const COTTON_MAX_TOTAL_PCT = 15;               // الحد الافتراضي (لو الفئة مش محددة في requirements.json)
+export const COTTON_MAX_TOTAL_PCT = 15;               // الحد الافتراضي (إن لم تكن الفئة محددة في requirements.json)
 
 /** حد منتجات القطن المجمع لفئة (cotton_max_pct في requirements.json، وإلا 15%). */
 export function cottonMaxOf(req) {
@@ -30,16 +30,16 @@ export const BICARB_NAME = 'بيكربونات صوديوم';
 export const SALT_NAME = 'ملح طعام';
 export const PREMIX_NAME = 'بريمكس أملاح وفيتامينات';
 export const DEFAULT_FIXED_DOSE_PCT = 0.5;            // جرعة الملح والبريمكس الافتراضية (قابلة للتعديل)
-// الحد الأدنى العملي: الخامة اللي المحرك بيحطها بأقل من 1% من المادة الجافة مش عملية في
-// الخلط (وزنها صغير جداً على الميزان اليومي). بنحاول نرفعها لـ1% لو ده مش بيغيّر الحل
-// بأكتر من 2% في التكلفة، وإلا بنسيب الحل زي ما هو وبننبّه المستخدم.
+// الحد الأدنى العملي: الخامة التي يضعها المحرك بأقل من 1% من المادة الجافة غير عملية في
+// الخلط (وزنها صغير جداً على الميزان اليومي). نحاول رفعها إلى 1% إن لم يغيّر ذلك الحل
+// بأكثر من 2% في التكلفة، وإلا نترك الحل كما هو وننبّه المستخدم.
 export const PRACTICAL_MIN_PCT = 1.0;
 export const PRACTICAL_MAX_COST_INCREASE = 0.02;
 
 // ── حدود المنطق للمدخلات (تحقق قبل الحل) ─────────────────────────────────────
-// تحليل المعمل: كل القيم على أساس المادة الجافة. DM لازم تكون أكبر من 0 وأقل من
-// أو تساوي 100، وباقي العناصر غير سالبة، واللي أصلاً نسبة مئوية <= 100.
-// TDN مكافئ طاقة وممكن يزيد عن 100 (الدهن المحمي TDN 160 في بياناتك) فمفيش حد أعلى.
+// تحليل المعمل: كل القيم على أساس المادة الجافة. DM يجب أن تكون أكبر من 0 وأقل من
+// أو تساوي 100، وباقي العناصر غير سالبة، وما هو أصلاً نسبة مئوية <= 100.
+// TDN مكافئ طاقة وقد يزيد عن 100 (الدهن المحمي TDN 160 في بياناتك) فلا يوجد حد أعلى.
 export const LAB_LIMITS = Object.freeze({
   dm_pct: { min: 0, max: 100, exclusiveMin: true, label: 'المادة الجافة DM %' },
   cp_pct: { min: 0, max: 100, label: 'البروتين الخام CP %' },
@@ -68,7 +68,7 @@ export function validateLabPatch(patch, ingredientName = 'خامة') {
     if (raw === '' || raw === null || raw === undefined) continue;
     const value = Number(raw);
     if (!Number.isFinite(value)) {
-      errors.push(`تحليل معمل «${ingredientName}»: قيمة ${lim.label} مش رقم.`);
+      errors.push(`تحليل معمل «${ingredientName}»: قيمة ${lim.label} ليست رقماً.`);
       continue;
     }
     const belowMin = lim.exclusiveMin ? value <= lim.min : value < lim.min;
@@ -97,7 +97,7 @@ export function validateLabValues(lab = {}, ingredientList = []) {
 }
 
 // حد أقصى لنسبة الخشن من المادة الجافة — قيم أحمد لكل فئة (٥:٢٥ ص، ١٢ ديسمبر ٢٠٢٦).
-// متعمّد إنها هنا في المحرك مش في requirements.json بناءً على طلبه؛ تنتقل للـJSON في أي وقت لو قال.
+// متعمّد أن تكون هنا في المحرك لا في requirements.json بناءً على طلبه؛ وتنتقل إلى JSON في أي وقت إن طلب ذلك.
 export const FORAGE_MAX_PCT = Object.freeze({
   'حلاب 15 لتر': 70,
   'حلاب 25 لتر': 65,
@@ -240,7 +240,7 @@ function prepare(input) {
   const catBounds = bounds ? bounds[category] : undefined;
   if (!catBounds) warnings.push(`لا توجد حدود خامات لفئة «${category}» في bounds.json، فاستخدمت 0–100%.`);
   if (!Number.isFinite(FORAGE_MAX_PCT[req.category])) {
-    warnings.push(`لا يوجد حد أقصى للخشن لفئة «${req.category}» في جدول المحرك، فالقيد ده مش مطبق.`);
+    warnings.push(`لا يوجد حد أقصى للخشن لفئة «${req.category}» في جدول المحرك، فالقيد غير مطبق.`);
   }
 
   const boundsOf = {};
@@ -261,7 +261,7 @@ function prepare(input) {
       if (lim && (dose < lim.min - 1e-9 || dose > lim.max + 1e-9)) {
         return {
           error: invalid(
-            `جرعة «${i.name}» خارج حدود الإدخال التقنية في التطبيق (${lim.min}–${lim.max}% من المادة الجافة). الحدود دي قابلة للتعديل في DOSE_LIMITS وبتنطم الإدخال بس، مش توصية تغذية. القيمة المدخلة: ${dose}%.`,
+            `جرعة «${i.name}» خارج حدود الإدخال التقنية في التطبيق (${lim.min}–${lim.max}% من المادة الجافة). هذه الحدود قابلة للتعديل في DOSE_LIMITS وتنظّم الإدخال فقط، وليست توصية تغذية. القيمة المدخلة: ${dose}%.`,
             { dose_limits: lim },
           ),
         };
@@ -384,9 +384,9 @@ function buildRows(ctx) {
 }
 
 // ── بناء الموديل لجافاسكريبت-lp-solver ───────────────────────────────────────
-// ملاحظة: javascript-lp-solver (v1) ما بيدعمش حدود عليا/دنيا على المتغير نفسه،
-// فالحدود كلها صفوف قيود (bmin_/bmax_) — وده كمان اللي بيخلّي التشخيص يقدر يشيل
-// قيد واحد ويشوف هل المشكلة فيه لوحده.
+// ملاحظة: javascript-lp-solver (v1) لا يدعم حدوداً عليا/دنيا على المتغير نفسه،
+// فالحدود كلها صفوف قيود (bmin_/bmax_) — وهذا أيضاً ما يجعل التشخيص قادراً على إزالة
+// قيد واحد ومعرفة إن كانت المشكلة فيه وحده.
 function buildModel(ctx, rows, { withSlack = false, slackOnly = null, skip = null } = {}) {
   const { ing, priceOf, dmi } = ctx;
   const costScale = withSlack ? 1e-6 : 1;
@@ -493,7 +493,7 @@ export function metrics(ctx, x) {
     p_pct: p,
     ca_p_ratio: p > 1e-9 ? ca / p : Infinity,
     // peNDF = مجموع (النسبة × NDF × معامل الفعالية الفيزيائية PEF) ÷ 100 — قيمة معلوماتية،
-    // مفيش لها حد في requirements.json فمش قيد في المعادلة.
+    // لا يوجد لها حد في requirements.json فليست قيداً في المعادلة.
     pendf_pct: ing.reduce((s2, i) => s2 + (x[i.id] || 0) * num(i.ndf_pct) * (Number.isFinite(Number(i.pef)) ? Number(i.pef) : 0), 0) / 100,
     forage_pct: share(forage),
     forage_ndf_pct: pct('ndf_pct', forage),
@@ -605,7 +605,7 @@ export function solveRation(input = {}) {
   let verified = m ? checks.every((c) => c.ok) : false;
 
   // ١ب) الحد الأدنى العملي: لو الحل بيستخدم خامة بنسبة أقل من 1% من المادة الجافة،
-  //     بنحاول نرفعها لـ1% بنفس القيود، ونقبل المحاولة بس لو التكلفة ما زادتش عن 2%.
+  //     نحاول رفعها إلى 1% بنفس القيود، ونقبل المحاولة فقط إن لم تزد التكلفة عن 2%.
   let practical = null;
   if (verified) {
     const polished = applyPracticalMinimum(ctx, rows, m);
@@ -697,9 +697,9 @@ function smallInclusions(ctx, m) {
 
 /**
  * محاولة رفع الخامات الصغيرة لحد أدنى 1% من المادة الجافة.
- * بتلف لحد 3 مرات: كل مرة بتضيف الخامات اللي لسه صغيرة وتعيد الحل، لأن رفع خامة
- * ممكن يخلّي خامة تانية تنزل تحت 1%. التكلفة بتتقارن بالأصل، ولو زادت أكتر من 2%
- * أو مفيش حل أو في قيد مكسور، بترجع آخر حل مقبول (أو null لو مفيش).
+ * تُكرَّر حتى 3 مرات: كل مرة تضيف الخامات التي ما زالت صغيرة وتعيد الحل، لأن رفع خامة
+ * قد يجعل خامة أخرى تنزل تحت 1%. تُقارن التكلفة بالأصل، وإن زادت أكثر من 2%
+ * أو لم يوجد حل أو وُجد قيد مكسور، تُرجع آخر حل مقبول (أو null إن لم يوجد).
  */
 function applyPracticalMinimum(ctx, rows, m0) {
   const targets = new Map();
@@ -727,7 +727,7 @@ function applyPracticalMinimum(ctx, rows, m0) {
   return best;
 }
 
-/** تنبيهات استشارية (جوسيبول وسموم فطرية) — للعرض فقط، مش قيود في المعادلة. */
+/** تنبيهات استشارية (جوسيبول وسموم فطرية) — للعرض فقط، وليست قيوداً في المعادلة. */
 function advisoriesFor(ctx, m, x) {
   const out = [];
   const used = ctx.ing.filter((i) => (x[i.id] || 0) > 0.01);
@@ -742,7 +742,7 @@ function advisoriesFor(ctx, m, x) {
       text:
         `منتجات القطن في الخلطة ${round(m.cotton_pct, 1)}% من المادة الجافة (الحد ${cottonMaxOf(ctx.req)}%). ` +
         (gossypol.length > 0
-          ? `الجوسيبول الحر في بياناتك مكتوب كنطاق نصي (${gossypol.join('، ')}) ومش مطبق كقيد رقمي في المعادلة. `
+          ? `الجوسيبول الحر في بياناتك مكتوب كنطاق نصي (${gossypol.join('، ')}) ولم يُطبَّق كقيد رقمي في المعادلة. `
           : '') +
         'راجع الطبيب قبل التثبيت، خصوصاً مع العجول الصغيرة والحلاب العالي.',
     });
@@ -754,7 +754,7 @@ function advisoriesFor(ctx, m, x) {
       title: 'السموم الفطرية — تنبيه استشاري',
       text:
         `خامات في الخلطة مخاطرها الفطرية عالية في بياناتك: ${risky.map((i) => i.name).join('، ')}. ` +
-        'حلّل عينة كل كمرة، وضبط التخزين والرطوبة، وخصوصاً في الصيف.',
+        'حلّل عينة من كل دفعة، واضبط التخزين والرطوبة، خصوصاً في الصيف.',
     });
   }
   return out;
@@ -797,11 +797,11 @@ function diagnose(ctx, rows, hard, base) {
     );
   }
   if (sumMin > 100 + 1e-9) {
-    structural.push(`مجموع الحدود الدنيا للخامات المفعّلة ${round(sumMin, 2)}% أكبر من 100%. قلّل حد أدنى أو شيل خامة.`);
+    structural.push(`مجموع الحدود الدنيا للخامات المفعّلة ${round(sumMin, 2)}% أكبر من 100%. قلّل حداً أدنى أو أزل خامة.`);
   }
 
-  // ١) فلتر الحذف: نشيل كل قيد ليس له دخل في عدم وجود الحل.
-  //    اللي يفضل = أصغر مجموعة قيود متعارضة (كل قيد فيها لازم عشان التعارض يقع).
+  // ١) فلتر الحذف: نزيل كل قيد ليس له دخل في عدم وجود الحل.
+  //    ما يتبقى = أصغر مجموعة قيود متعارضة (كل قيد فيها لازم لوقوع التعارض).
   const removed = new Set();
   for (const row of rows) {
     const trial = new Set(removed);

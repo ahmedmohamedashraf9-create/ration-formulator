@@ -14,7 +14,7 @@ export default function CategoryPicker({ requirements, value, onChange }) {
             onClick={() => onChange(r.category)}
             aria-pressed={active}
             className={`rounded-xl border px-3 py-2.5 text-right transition-colors ${
-              active ? 'border-brand bg-brand-soft' : 'border-line bg-card hover:border-brand/40 hover:bg-[#faf9f5]'
+              active ? 'border-brand bg-brand-soft' : 'border-line bg-card hover:border-brand/40 hover:bg-paper'
             }`}
           >
             <div className="flex items-center justify-between gap-2">

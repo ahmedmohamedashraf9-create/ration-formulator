@@ -1,9 +1,9 @@
 {
-  "name": "ration-formulator",
+  "name": "alfet-rabeh",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "module",
-  "description": "مقنن العليقة الذكي — محرك تركيب العليقة بأقل تكلفة (v2.0: حدود Ca:P/NDF/النشا/الكالسيوم المصححة، أسعار السوق، اقتصاديات القطيع)",
+  "description": "علفة رابح | Alfet Rabeh — محرك تركيب العليقة بأقل تكلفة (v2.2: الهوية الجديدة، خط IBM Plex Sans Arabic، أيقونات lucide، فصحى مبسطة، بدون أي تغيير في الأرقام أو الحدود)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -13,6 +13,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "javascript-lp-solver": "^1.2.0",
+    "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

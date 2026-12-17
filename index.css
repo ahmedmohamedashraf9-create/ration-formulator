@@ -1,22 +1,37 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #23291f;
-  --color-ink-soft: #5c6357;
-  --color-paper: #f6f5f0;
+  /* الهوية: أخضر مريمي عميق + ذهبي */
+  --color-brand: #234b38;
+  --color-brand-dark: #1a3929;
+  --color-brand-deep: #142c20;
+  --color-brand-soft: #e9f0ea;
+  --color-gold: #c99a4e;
+  --color-gold-dark: #a97c34;
+  --color-gold-soft: #f8f0e1;
+  --color-gold-line: #e7d3ac;
+
+  /* الأسطح والحدود */
+  --color-paper: #faf7f2;
   --color-card: #ffffff;
-  --color-line: #e3dfd4;
-  --color-line-soft: #efede5;
-  --color-brand: #1f6f4a;
-  --color-brand-dark: #175437;
-  --color-brand-soft: #e9f2ec;
-  --color-amber-ink: #8a5a12;
-  --color-amber-soft: #fdf4e4;
-  --color-amber-line: #f0d9ae;
+  --color-line: #e8dfce;
+  --color-line-soft: #f0e9db;
+
+  /* النصوص */
+  --color-ink: #1e2a22;
+  --color-ink-soft: #5b6660;
+
+  /* ألوان وظيفية (متوافقة مع الأسماء القديمة) */
+  --color-amber-ink: #8a5f1e;
+  --color-amber-soft: #f8f0e1;
+  --color-amber-line: #e7d3ac;
   --color-danger: #a3271c;
   --color-danger-soft: #fdecea;
   --color-danger-line: #f3c9c4;
-  --font-sans: "Segoe UI", Tahoma, "Noto Sans Arabic", "Cairo", system-ui, -apple-system, sans-serif;
+
+  --font-sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+  --shadow-soft: 0 1px 2px rgba(35, 75, 56, 0.05), 0 4px 14px rgba(35, 75, 56, 0.04);
+  --shadow-card: 0 1px 2px rgba(35, 75, 56, 0.06), 0 6px 18px rgba(35, 75, 56, 0.05);
 }
 
 html {
@@ -29,11 +44,25 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
 /* أرقام ثابتة العرض في الجداول */
 .tnum {
   font-variant-numeric: tabular-nums;
+}
+
+/* شعار داخل الهيدر الأخضر: مربع عاجي حتى تظهر تفاصيل الرسم */
+.brand-tile {
+  background: #faf7f2;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 input[type="number"]::-webkit-outer-spin-button,
@@ -93,5 +122,15 @@ input[type="number"] {
   a {
     text-decoration: none;
     color: #000;
+  }
+  .brand-tile {
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  /* ورق أبيض في الطباعة بدل خلفية الصفحة العاجية */
+  .print-page,
+  .print-page .card,
+  .print-page .bg-paper {
+    background: #fff !important;
   }
 }

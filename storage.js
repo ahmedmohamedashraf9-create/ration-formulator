@@ -15,7 +15,7 @@ export function save(key, value) {
   try {
     window.localStorage.setItem(PREFIX + key, JSON.stringify(value));
   } catch {
-    /* المتصفح ممكن يمنع التخزين — مش مشكلة، الشغل بيكمل */
+    /* قد يمنع المتصفح التخزين — وهذا لا يعطّل العمل */
   }
 }
 
