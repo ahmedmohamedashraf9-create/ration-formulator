@@ -7,7 +7,7 @@ import { suggestIngredients } from './lib/suggestions.js';
 import { load, save, remove } from './lib/storage.js';
 import { n1, n2 } from './lib/format.js';
 import { Badge, Button, Card, Field, Notice, SectionHeading, Toggle } from './components/ui.jsx';
-import { AuthProvider, useAuth } from './lib/auth.jsx';
+import { AuthProvider, useAuth, GATE_VERIFY_FAILED } from './lib/auth.jsx';
 import { isSupabaseConfigured, PAYMENT, hasPaymentNumber } from './lib/supabase.js';
 import AccountChip from './components/AccountChip.jsx';
 import AuthModal from './components/AuthModal.jsx';
@@ -251,15 +251,18 @@ function Shell() {
   };
 
   // بوابة الحساب: التحقق من التجربة/الاشتراك قبل الحساب.
-  // إذا لم يكن Supabase مضبوطاً، يفتح التطبيق مفتوحاً للتجربة المحلية.
+  // السياسة: fail-closed — لا حساب إلا بعد رد صريح من السيرفر بـ allowed: true.
+  // أي فشل في التحقق (شبكة/كود خطأ/رد غير متوقع/إعداد ناقص) = إيقاف الحساب برسالة عربية واضحة.
   const solve = async () => {
     if (doseError) {
       setGateNotice(null);
       return;
     }
     setGateNotice(null);
+
     if (!isSupabaseConfigured) {
-      runSolve();
+      const gate = await requestCalculation();
+      setGateNotice(gate.message || GATE_VERIFY_FAILED);
       return;
     }
     if (!user) {
@@ -270,12 +273,16 @@ function Shell() {
     setSolving(true);
     const gate = await requestCalculation();
     setSolving(false);
-    if (gate.allowed === false) {
-      setPaywallOpen(true);
+    if (gate.allowed !== true) {
+      if (gate.reason === 'verify_failed') {
+        setGateNotice(gate.message || GATE_VERIFY_FAILED);
+      } else if (gate.reason === 'unauthenticated') {
+        setAuthReason('سجّل الدخول أولاً لنربط الحساب وتُحسب تجربتك المجانية.');
+        setAuthOpen(true);
+      } else {
+        setPaywallOpen(true);
+      }
       return;
-    }
-    if (gate.degraded) {
-      setGateNotice('تعذر التحقق من حسابك الآن، وسيُستكمل الحساب. إذا لم يكن الحساب مفعّلاً فسيظهر التنبيه مرة أخرى.');
     }
     runSolve();
   };
@@ -340,7 +347,7 @@ function Shell() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-28 sm:px-6 sm:py-6 lg:pb-12">
         {gateNotice && tab !== 'refs' ? (
           <div className="mb-3">
-            <Notice tone="warn">{gateNotice}</Notice>
+            <Notice tone="danger">{gateNotice}</Notice>
           </div>
         ) : null}
 

@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth.jsx';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export default function AuthModal({ onClose, initialMode = 'signin', reason }) {
-  const { signIn, signUp, resetPassword } = useAuth();
+  const { signIn, signUp, signInWithGoogle, resetPassword } = useAuth();
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -73,6 +73,15 @@ export default function AuthModal({ onClose, initialMode = 'signin', reason }) {
     setInfo('أُرسل إليك رابط استعادة كلمة المرور على البريد. افتحه وغيّر كلمة المرور، ثم سجّل الدخول من هنا.');
   };
 
+  const google = async () => {
+    setError(null);
+    setInfo(null);
+    setBusy(true);
+    const res = await signInWithGoogle();
+    setBusy(false);
+    if (res?.error) setError(res.error);
+  };
+
   return (
     <div
       className="no-print fixed inset-0 z-50 flex items-end justify-center bg-forest-deep/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
@@ -104,6 +113,22 @@ export default function AuthModal({ onClose, initialMode = 'signin', reason }) {
         <div className="px-4 py-4 sm:px-5">
           <h3 className="text-[18px] font-bold text-ink">{mode === 'signin' ? 'تسجيل الدخول' : 'حساب جديد'}</h3>
           {reason ? <p className="mt-1 text-[12.5px] leading-relaxed text-ink-soft">{reason}</p> : null}
+
+          <button
+            type="button"
+            onClick={google}
+            disabled={busy}
+            className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-ctl border border-line bg-surface px-4 text-[14px] font-bold text-ink shadow-soft transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <GoogleMark />
+            المتابعة بحساب Google
+          </button>
+
+          <div className="mt-3 flex items-center gap-3">
+            <span className="h-px flex-1 bg-line" aria-hidden="true" />
+            <span className="text-[11.5px] font-semibold text-ink-soft">أو بالبريد الإلكتروني</span>
+            <span className="h-px flex-1 bg-line" aria-hidden="true" />
+          </div>
 
           <div className="mt-3 flex gap-1 rounded-ctl border border-line bg-muted p-1">
             {[
@@ -199,5 +224,29 @@ export default function AuthModal({ onClose, initialMode = 'signin', reason }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/* علامة Google الرسمية (SVG داخلي، بدون أي أصول خارجية) */
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59A14.5 14.5 0 0 1 9.77 24c0-1.6.27-3.14.76-4.59l-7.98-6.19A23.94 23.94 0 0 0 0 24c0 3.88.93 7.54 2.56 10.78l7.97-6.19Z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"
+      />
+    </svg>
   );
 }
