@@ -19,11 +19,22 @@ import solver from 'javascript-lp-solver';
 // ── ثوابت مستخرجة من البيانات والقواعد ────────────────────────────────────────
 export const FORAGE_CATEGORY = 'خشن';                 // الخشن = الفئة "خشن" في ingredients.json
 export const COTTON_IDS = Object.freeze([13, 14, 15]); // كسب قطن مقشور، كسب قطن غير مقشور، بذرة قطن كاملة
-export const COTTON_MAX_TOTAL_PCT = 15;               // قاعدة "منتجات القطن": مجموعها لا يزيد عن 15%
+export const COTTON_MAX_TOTAL_PCT = 15;               // الحد الافتراضي (لو الفئة مش محددة في requirements.json)
+
+/** حد منتجات القطن المجمع لفئة (cotton_max_pct في requirements.json، وإلا 15%). */
+export function cottonMaxOf(req) {
+  const v = req && req.cotton_max_pct;
+  return v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : COTTON_MAX_TOTAL_PCT;
+}
 export const BICARB_NAME = 'بيكربونات صوديوم';
 export const SALT_NAME = 'ملح طعام';
 export const PREMIX_NAME = 'بريمكس أملاح وفيتامينات';
 export const DEFAULT_FIXED_DOSE_PCT = 0.5;            // جرعة الملح والبريمكس الافتراضية (قابلة للتعديل)
+// الحد الأدنى العملي: الخامة اللي المحرك بيحطها بأقل من 1% من المادة الجافة مش عملية في
+// الخلط (وزنها صغير جداً على الميزان اليومي). بنحاول نرفعها لـ1% لو ده مش بيغيّر الحل
+// بأكتر من 2% في التكلفة، وإلا بنسيب الحل زي ما هو وبننبّه المستخدم.
+export const PRACTICAL_MIN_PCT = 1.0;
+export const PRACTICAL_MAX_COST_INCREASE = 0.02;
 
 // ── حدود المنطق للمدخلات (تحقق قبل الحل) ─────────────────────────────────────
 // تحليل المعمل: كل القيم على أساس المادة الجافة. DM لازم تكون أكبر من 0 وأقل من
@@ -121,6 +132,7 @@ const VIOL_TOL = 0.02;     // أقل كسر يُعتبر كسراً حقيقيا
 
 // ── أدوات صغيرة ──────────────────────────────────────────────────────────────
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const hasValue = (v) => v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v));
 const isForage = (i) => i.category === FORAGE_CATEGORY;
 const isCotton = (i) => COTTON_IDS.includes(Number(i.id));
 const varOf = (i) => `x${i.id}`;
@@ -313,7 +325,10 @@ function buildRows(ctx) {
     rows.push({ id: 'forage_max', kind: 'le', rhs: forageMax, coefs: shareCoefs(forage), weight: 1, label: 'نسبة الخشن (أقصى)' });
   }
 
-  // ٧) النشا
+  // ٧) النشا: حد أدنى (اختياري في requirements.json) وحد أقصى
+  if (hasValue(req.starch_min_pct)) {
+    rows.push({ id: 'starch_min', kind: 'ge', rhs: Number(req.starch_min_pct), coefs: nutCoefs(ing, 'starch_pct'), weight: 1, label: 'النشا (أدنى)' });
+  }
   rows.push({ id: 'starch_max', kind: 'le', rhs: req.starch_max_pct, coefs: nutCoefs(ing, 'starch_pct'), weight: 1, label: 'النشا' });
 
   // ٨) الدهن الخام
@@ -332,8 +347,19 @@ function buildRows(ctx) {
   }
   rows.push({ id: 'ca_p_min', kind: 'ge', rhs: 0, coefs: capCoefs, weight: 1, label: 'نسبة Ca:P' });
 
-  // ١١) منتجات القطن (كسب + بذرة) لا تزيد عن 15%
-  rows.push({ id: 'cotton_max', kind: 'le', rhs: COTTON_MAX_TOTAL_PCT, coefs: shareCoefs(cotton), weight: 1, label: 'منتجات القطن' });
+  // ١٠ب) Ca:P حد أقصى: Σ x_i × (Ca_i − max × P_i) ≤ 0  ⇔  Ca ÷ P ≤ max
+  if (hasValue(req.ca_p_max_ratio)) {
+    const capMax = Number(req.ca_p_max_ratio);
+    const capMaxCoefs = {};
+    for (const i of ing) {
+      const c = (num(i.ca_pct) - capMax * num(i.p_pct)) / 100;
+      if (c !== 0) capMaxCoefs[varOf(i)] = c;
+    }
+    rows.push({ id: 'ca_p_max', kind: 'le', rhs: 0, coefs: capMaxCoefs, weight: 1, label: 'نسبة Ca:P (أقصى)' });
+  }
+
+  // ١١) منتجات القطن (كسب + بذرة) — الحد لكل فئة (12% للحلاب والتشطيب، 8% لبداية التسمين، 15% افتراضي)
+  rows.push({ id: 'cotton_max', kind: 'le', rhs: cottonMaxOf(req), coefs: shareCoefs(cotton), weight: 1, label: 'منتجات القطن' });
 
   // ١٢) مادة جافة الخلطة: 100/Σ(x_i/dm_i) ≥ الحد  ⇔  Σ x_i/dm_i ≤ 100/الحد
   const dmCoefs = {};
@@ -499,13 +525,15 @@ function buildChecks(ctx, m) {
   add('forage_min', 'نسبة الخشن (أدنى)', 'ge', m.forage_pct, req.forage_min_pct);
   const forageMax = FORAGE_MAX_PCT[req.category];
   if (Number.isFinite(forageMax)) add('forage_max', 'نسبة الخشن (أقصى)', 'le', m.forage_pct, forageMax);
+  if (hasValue(req.starch_min_pct)) add('starch_min', 'النشا (أدنى)', 'ge', m.starch_pct, Number(req.starch_min_pct));
   add('starch_max', 'النشا (أقصى)', 'le', m.starch_pct, req.starch_max_pct);
   add('ee_max', 'الدهن الخام EE (أقصى)', 'le', m.ee_pct, req.ee_max_pct);
   add('ca_min', 'الكالسيوم Ca (أدنى)', 'ge', m.ca_pct, req.ca_min_pct);
   add('ca_max', 'الكالسيوم Ca (أقصى)', 'le', m.ca_pct, req.ca_max_pct);
   add('p_min', 'الفوسفور P (أدنى)', 'ge', m.p_pct, req.p_min_pct);
   add('ca_p_min', 'نسبة Ca:P (أدنى)', 'ge', m.ca_p_ratio, req.ca_p_min_ratio, 'نسبة');
-  add('cotton_max', 'منتجات القطن (أقصى)', 'le', m.cotton_pct, COTTON_MAX_TOTAL_PCT);
+  if (hasValue(req.ca_p_max_ratio)) add('ca_p_max', 'نسبة Ca:P (أقصى)', 'le', m.ca_p_ratio, Number(req.ca_p_max_ratio), 'نسبة');
+  add('cotton_max', 'منتجات القطن (أقصى)', 'le', m.cotton_pct, cottonMaxOf(req));
   add('ration_dm_min', 'مادة جافة الخلطة (أدنى)', 'ge', m.ration_dm_pct, req.ration_dm_min_pct, '% مادة جافة للخلطة');
   return checks;
 }
@@ -520,6 +548,10 @@ function present(ctx, row, x) {
   if (row.id === 'ca_p_min') {
     const m = metrics(ctx, x);
     return { label: 'نسبة Ca:P', actual: m.ca_p_ratio, limit: req.ca_p_min_ratio, unit: 'نسبة', cmp: 'ge' };
+  }
+  if (row.id === 'ca_p_max') {
+    const m = metrics(ctx, x);
+    return { label: 'نسبة Ca:P (أقصى)', actual: m.ca_p_ratio, limit: Number(req.ca_p_max_ratio), unit: 'نسبة', cmp: 'le' };
   }
   if (row.bound) {
     const i = ctx.ing.find((v) => v.id === row.ingId);
@@ -567,10 +599,25 @@ export function solveRation(input = {}) {
 
   // ١) حل صارم بدون أي تساهل
   const hard = run(buildModel(ctx, rows));
-  const x = hard.feasible ? extractX(ctx, hard) : null;
-  const m = x ? metrics(ctx, x) : null;
-  const checks = m ? buildChecks(ctx, m) : [];
-  const verified = m ? checks.every((c) => c.ok) : false;
+  let x = hard.feasible ? extractX(ctx, hard) : null;
+  let m = x ? metrics(ctx, x) : null;
+  let checks = m ? buildChecks(ctx, m) : [];
+  let verified = m ? checks.every((c) => c.ok) : false;
+
+  // ١ب) الحد الأدنى العملي: لو الحل بيستخدم خامة بنسبة أقل من 1% من المادة الجافة،
+  //     بنحاول نرفعها لـ1% بنفس القيود، ونقبل المحاولة بس لو التكلفة ما زادتش عن 2%.
+  let practical = null;
+  if (verified) {
+    const polished = applyPracticalMinimum(ctx, rows, m);
+    if (polished) {
+      x = polished.x;
+      m = polished.m;
+      checks = polished.checks;
+      verified = checks.every((c) => c.ok);
+      if (verified) practical = { applied: polished.names, cost_increase: round(polished.increase, 3) };
+    }
+  }
+  const small = m ? smallInclusions(ctx, m).map((l) => ({ name: l.name, pct_dm: round(l.pct_dm, 2) })) : [];
 
   const base = {
     category: ctx.req.category,
@@ -619,6 +666,12 @@ export function solveRation(input = {}) {
       },
       ingredients: m.lines.filter((l) => l.pct_dm > 1e-6).sort((a, b) => b.pct_dm - a.pct_dm),
       checks,
+      practical_minimum: {
+        threshold_pct: PRACTICAL_MIN_PCT,
+        applied: practical ? practical.applied : [],
+        cost_increase: practical ? practical.cost_increase : 0,
+        small,
+      },
       recommendations: recommendationsFor(ctx, m, x),
       advisories: advisoriesFor(ctx, m, x),
       solution: Object.fromEntries(Object.entries(x).map(([k, v]) => [k, round(v, 6)])),
@@ -627,6 +680,51 @@ export function solveRation(input = {}) {
 
   // ٢) لا يوجد حل → تشخيص بمتغيرات تساهل، بدون تخفيف أي حد
   return diagnose(ctx, rows, hard, base);
+}
+
+/** خامات (خشن/مركز) دخلت الخلطة بنسبة أقل من الحد الأدنى العملي وممكن تترفع لـ1%. */
+function smallInclusions(ctx, m) {
+  return m.lines.filter(
+    (l) =>
+      l.pct_dm > 1e-6 &&
+      l.pct_dm < PRACTICAL_MIN_PCT - 1e-9 &&
+      !l.fixed_dose &&
+      l.category !== 'إضافة' &&
+      ctx.boundsOf[l.id] &&
+      ctx.boundsOf[l.id].hi >= PRACTICAL_MIN_PCT - 1e-9,
+  );
+}
+
+/**
+ * محاولة رفع الخامات الصغيرة لحد أدنى 1% من المادة الجافة.
+ * بتلف لحد 3 مرات: كل مرة بتضيف الخامات اللي لسه صغيرة وتعيد الحل، لأن رفع خامة
+ * ممكن يخلّي خامة تانية تنزل تحت 1%. التكلفة بتتقارن بالأصل، ولو زادت أكتر من 2%
+ * أو مفيش حل أو في قيد مكسور، بترجع آخر حل مقبول (أو null لو مفيش).
+ */
+function applyPracticalMinimum(ctx, rows, m0) {
+  const targets = new Map();
+  let best = null;
+  for (let iter = 0; iter < 3; iter += 1) {
+    const base = best ? best.m : m0;
+    const flagged = smallInclusions(ctx, base).filter((l) => !targets.has(l.id));
+    if (flagged.length === 0) break;
+    for (const l of flagged) targets.set(l.id, Math.min(PRACTICAL_MIN_PCT, ctx.boundsOf[l.id].hi));
+    const rows2 = rows.map((row) => {
+      if (!row.bound || row.kind !== 'ge' || !targets.has(row.ingId)) return row;
+      return { ...row, rhs: Math.max(row.rhs, targets.get(row.ingId)) };
+    });
+    const res = run(buildModel(ctx, rows2));
+    if (!res.feasible) break;
+    const x2 = extractX(ctx, res);
+    const m2 = metrics(ctx, x2);
+    const checks2 = buildChecks(ctx, m2);
+    if (!checks2.every((c) => c.ok)) break;
+    const increase = m2.cost_per_day - m0.cost_per_day;
+    if (increase > m0.cost_per_day * PRACTICAL_MAX_COST_INCREASE + 1e-9) break;
+    const names = [...targets.keys()].map((id) => (ctx.ing.find((i) => i.id === id) || {}).name).filter(Boolean);
+    best = { x: x2, m: m2, checks: checks2, names, increase };
+  }
+  return best;
 }
 
 /** تنبيهات استشارية (جوسيبول وسموم فطرية) — للعرض فقط، مش قيود في المعادلة. */
@@ -642,7 +740,7 @@ function advisoriesFor(ctx, m, x) {
       kind: 'gossypol',
       title: 'الجوسيبول الحر — تنبيه استشاري',
       text:
-        `منتجات القطن في الخلطة ${round(m.cotton_pct, 1)}% من المادة الجافة (الحد ${COTTON_MAX_TOTAL_PCT}%). ` +
+        `منتجات القطن في الخلطة ${round(m.cotton_pct, 1)}% من المادة الجافة (الحد ${cottonMaxOf(ctx.req)}%). ` +
         (gossypol.length > 0
           ? `الجوسيبول الحر في بياناتك مكتوب كنطاق نصي (${gossypol.join('، ')}) ومش مطبق كقيد رقمي في المعادلة. `
           : '') +

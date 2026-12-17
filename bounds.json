@@ -66,11 +66,11 @@
     },
     "رجيع الكون": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 10.0
+      "max_dm_pct": 8.0
     },
     "DDGS ذرة": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 15.0
+      "max_dm_pct": 12.0
     },
     "قشر صويا": {
       "min_dm_pct": 0.0,
@@ -176,11 +176,11 @@
     },
     "رجيع الكون": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 10.0
+      "max_dm_pct": 8.0
     },
     "DDGS ذرة": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 20.0
+      "max_dm_pct": 12.0
     },
     "قشر صويا": {
       "min_dm_pct": 0.0,
@@ -286,11 +286,11 @@
     },
     "رجيع الكون": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 10.0
+      "max_dm_pct": 8.0
     },
     "DDGS ذرة": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 20.0
+      "max_dm_pct": 12.0
     },
     "قشر صويا": {
       "min_dm_pct": 0.0,
@@ -309,7 +309,7 @@
       "max_dm_pct": 1.5
     },
     "بيكربونات صوديوم": {
-      "min_dm_pct": 0.75,
+      "min_dm_pct": 0.0,
       "max_dm_pct": 1.2
     },
     "ملح طعام": {
@@ -396,11 +396,11 @@
     },
     "رجيع الكون": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 10.0
+      "max_dm_pct": 8.0
     },
     "DDGS ذرة": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 15.0
+      "max_dm_pct": 12.0
     },
     "قشر صويا": {
       "min_dm_pct": 0.0,
@@ -510,7 +510,7 @@
     },
     "DDGS ذرة": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 10.0
+      "max_dm_pct": 8.0
     },
     "قشر صويا": {
       "min_dm_pct": 0.0,
@@ -620,7 +620,7 @@
     },
     "DDGS ذرة": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 10.0
+      "max_dm_pct": 8.0
     },
     "قشر صويا": {
       "min_dm_pct": 0.0,
@@ -840,7 +840,7 @@
     },
     "DDGS ذرة": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 10.0
+      "max_dm_pct": 12.0
     },
     "قشر صويا": {
       "min_dm_pct": 0.0,
@@ -950,7 +950,7 @@
     },
     "DDGS ذرة": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 15.0
+      "max_dm_pct": 12.0
     },
     "قشر صويا": {
       "min_dm_pct": 0.0,
@@ -1060,7 +1060,7 @@
     },
     "DDGS ذرة": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 15.0
+      "max_dm_pct": 12.0
     },
     "قشر صويا": {
       "min_dm_pct": 0.0,
@@ -1079,7 +1079,7 @@
       "max_dm_pct": 1.5
     },
     "بيكربونات صوديوم": {
-      "min_dm_pct": 0.5,
+      "min_dm_pct": 0.0,
       "max_dm_pct": 1.2
     },
     "ملح طعام": {
@@ -1166,11 +1166,11 @@
     },
     "رجيع الكون": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 5.0
+      "max_dm_pct": 10.0
     },
     "DDGS ذرة": {
       "min_dm_pct": 0.0,
-      "max_dm_pct": 10.0
+      "max_dm_pct": 12.0
     },
     "قشر صويا": {
       "min_dm_pct": 0.0,

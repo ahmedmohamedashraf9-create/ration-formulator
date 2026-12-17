@@ -43,6 +43,8 @@ function Shell() {
   const [bicarb, setBicarb] = useState(() => load('bicarb', true));
   const [farmName, setFarmName] = useState(() => load('farm', ''));
   const [currentCost, setCurrentCost] = useState(() => load('currentCost', ''));
+  const [herdSize, setHerdSize] = useState(() => load('herdSize', ''));
+  const [milkLiters, setMilkLiters] = useState(() => load('milkLiters', ''));
   const [usedSample, setUsedSample] = useState(false);
   const [labTarget, setLabTarget] = useState(null);
   const [result, setResult] = useState(null);
@@ -98,6 +100,8 @@ function Shell() {
   useEffect(() => save('bicarb', bicarb), [bicarb]);
   useEffect(() => save('farm', farmName), [farmName]);
   useEffect(() => save('currentCost', currentCost), [currentCost]);
+  useEffect(() => save('herdSize', herdSize), [herdSize]);
+  useEffect(() => save('milkLiters', milkLiters), [milkLiters]);
   useEffect(() => save('addons', addons), [addons]);
 
   const req = useMemo(() => requirements.find((r) => r.category === category) || requirements[0], [category]);
@@ -319,6 +323,10 @@ function Shell() {
             setFarmName={setFarmName}
             currentCost={currentCost}
             setCurrentCost={setCurrentCost}
+            herdSize={herdSize}
+            setHerdSize={setHerdSize}
+            milkLiters={milkLiters}
+            setMilkLiters={setMilkLiters}
             savedAt={savedAt}
             onClearSaved={clearSavedResult}
             onBack={() => setView('form')}
@@ -477,7 +485,7 @@ function Shell() {
             </Card>
 
             <Card className="overflow-hidden">
-              <SectionHeading step="٤" title="الجرعات الثابتة والبيكربونات" hint="من بطاقة المنتج — الملح والبريمكس جرعة ثابتة مش صفر" />
+              <SectionHeading step="٤" title="الجرعات الثابتة والبيكربونات" hint="الملح والبريمكس جرعة ثابتة من بطاقة المنتج — والبيكربونات اختيارية تماماً في كل الفئات (الحد الأدنى 0)" />
               <div className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-3 sm:px-5">
                 <label className="block">
                   <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">ملح طعام (% من المادة الجافة)</span>
@@ -520,6 +528,10 @@ function Shell() {
                 <div className="space-y-1">
                   <p className="text-[11.5px] leading-relaxed text-ink-soft">
                     {req.category} · مادة جافة مأكولة {req.dmi_kg_day} كجم/يوم · ثقة الاحتياجات: {req.confidence}
+                  </p>
+                  <p className="tnum text-[11px] leading-relaxed text-ink-soft">
+                    حدود الفئة: NDF {n1(req.ndf_min_pct)}–{n1(req.ndf_max_pct)}% · النشا {req.starch_min_pct !== undefined ? `${n1(req.starch_min_pct)}–` : '≤ '}
+                    {n1(req.starch_max_pct)}% · Ca {n2(req.ca_min_pct)}–{n2(req.ca_max_pct)}% · Ca:P {n1(req.ca_p_min_ratio)}–{n1(req.ca_p_max_ratio)}
                   </p>
                   {isSupabaseConfigured ? (
                     <p className="text-[11px] leading-relaxed text-ink-soft">

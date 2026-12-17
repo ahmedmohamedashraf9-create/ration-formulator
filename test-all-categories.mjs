@@ -378,6 +378,104 @@ addCheck(
     : `${ok.length} حل متوافق · أقصى فرق لو اتقسمت القيم المعروضة بخانتين ${ratioGap2dp.toFixed(3)} (عشان كده القسمة بتتعرض بـ٤ خانات)`,
 );
 
+// ١٧) الحد الأقصى لنسبة Ca:P (2.5) مطبق فعلياً في كل الحلول
+const ratioOver = ok.filter((r) => r.nutrients.ca_p_ratio > 2.5 + 1e-6);
+addCheck(
+  'كل الحلول نسبة Ca:P فيها ≤ 2.5 (الحد الأقصى الجديد)',
+  ratioOver.length === 0,
+  ratioOver.map((r) => `${r.category}/${r.variant}: ${n2(r.nutrients.ca_p_ratio)}`).join('، ') ||
+    `أقصى نسبة في ${ok.length} حل: ${n2(Math.max(...ok.map((r) => r.nutrients.ca_p_ratio)))}`,
+);
+
+// ١٨) حدود علائق اللبن الجديدة (NDF أقصى 36/34/33، النشا أدنى 18/20/22، Ca أقصى 0.80/0.80/0.85)
+const DAIRY = {
+  'حلاب 15 لتر': { ndf: 36, starch: 18, ca: 0.8 },
+  'حلاب 25 لتر': { ndf: 34, starch: 20, ca: 0.8 },
+  'حلاب 35 لتر': { ndf: 33, starch: 22, ca: 0.85 },
+};
+const dairyRuns = ok.filter((r) => DAIRY[r.category]);
+const dairyBad = dairyRuns.filter((r) => {
+  const d = DAIRY[r.category];
+  const n = r.nutrients;
+  return n.ndf_pct > d.ndf + 0.01 || n.starch_pct < d.starch - 0.01 || n.ca_pct > d.ca + 0.001;
+});
+addCheck(
+  'علائق اللبن محترمة الحدود الجديدة (NDF أقصى 36/34/33، النشا أدنى 18/20/22، Ca أقصى 0.80/0.80/0.85)',
+  dairyRuns.length === 6 && dairyBad.length === 0,
+  dairyBad.map((r) => `${r.category}/${r.variant}`).join('، ') ||
+    dairyRuns
+      .map((r) => `${r.category}${r.variant === 'بدون سيلاج' ? '/بدون' : ''}: NDF ${n1(r.nutrients.ndf_pct)} · نشا ${n1(r.nutrients.starch_pct)} · Ca ${n2(r.nutrients.ca_pct)}`)
+      .join(' | '),
+);
+
+// ١٩) الحد الأدنى العملي: مفيش خامة (خشن/مركز، مش جرعة ثابتة) بين 0 و1% من غير ما تتحسب
+const PRACTICAL = 1;
+const hiddenSmall = [];
+for (const r of ok) {
+  const listed = new Set((r.practical_minimum?.small || []).map((s) => s.name));
+  for (const l of r.ingredients) {
+    if (l.fixed_dose || l.category === 'إضافة') continue;
+    if (l.pct_dm > 1e-6 && l.pct_dm < PRACTICAL - 1e-9 && !listed.has(l.name)) {
+      hiddenSmall.push(`${r.category}/${r.variant}: ${l.name} ${n2(l.pct_dm)}%`);
+    }
+  }
+}
+addCheck(
+  'مفيش خامة أقل من 1% من المادة الجافة من غير ما تظهر للمستخدم (حد أدنى عملي أو تنبيه)',
+  hiddenSmall.length === 0,
+  hiddenSmall.slice(0, 3).join('، ') ||
+    `التطبيق: ${ok.filter((r) => r.practical_minimum?.applied?.length).map((r) => `${r.category}/${r.variant}: ${r.practical_minimum.applied.join('+')} (+${n2(r.practical_minimum.cost_increase)})`).join(' | ') || 'مفيش'} · تنبيهات: ${ok.filter((r) => r.practical_minimum?.small?.length).length}`,
+);
+
+// ٢٠) البيكربونات اختيارية في كل الفئات (الحد الأدنى 0) وحد أقصى Ca:P موجود في كل الفئات
+const bicarbNotZero = Object.entries(bounds).filter(([, b]) => (b['بيكربونات صوديوم']?.min_dm_pct ?? 0) !== 0).map(([c]) => c);
+const missingCapMax = requirements.filter((r) => !Number.isFinite(Number(r.ca_p_max_ratio)) || Number(r.ca_p_max_ratio) !== 2.5).map((r) => r.category);
+addCheck(
+  'البيكربونات حد أدنى 0 في كل الفئات، وca_p_max_ratio = 2.5 موجود في كل الفئات',
+  bicarbNotZero.length === 0 && missingCapMax.length === 0,
+  `بيكربونات: ${bicarbNotZero.length === 0 ? 'صفر في 11 فئة' : bicarbNotZero.join('، ')} · ca_p_max_ratio: ${missingCapMax.length === 0 ? '2.5 في 11 فئة' : missingCapMax.join('، ')}`,
+);
+
+// ٢١) سقوف الخامات الثانوية (DDGS / رجيع الكون / منتجات القطن) مطبقة في كل الحلول
+const CAPS = {
+  'حلاب 15 لتر': { ddgs: 12, rice: 8, cotton: 12 },
+  'حلاب 25 لتر': { ddgs: 12, rice: 8, cotton: 12 },
+  'حلاب 35 لتر': { ddgs: 12, rice: 8, cotton: 12 },
+  'جاموس حلاب': { ddgs: 12, rice: 8, cotton: 12 },
+  'جاف (أكثر من 3 أسابيع)': { ddgs: 8, rice: 10, cotton: 15 },
+  'انتظار ولادة': { ddgs: 8, rice: 5, cotton: 15 },
+  'عجلات إحلال': { ddgs: 15, rice: 10, cotton: 15 },
+  'تسمين بداية 150-250': { ddgs: 12, rice: 5, cotton: 8 },
+  'تسمين نمو 250-350': { ddgs: 12, rice: 10, cotton: 15 },
+  'تسمين تشطيب +350': { ddgs: 12, rice: 10, cotton: 12 },
+  'تسمين عجول جاموس': { ddgs: 12, rice: 10, cotton: 15 },
+};
+const capBad = [];
+const capDataBad = [];
+for (const [cat, cap] of Object.entries(CAPS)) {
+  const b = bounds[cat];
+  const reqCat = requirements.find((r) => r.category === cat);
+  if (b['DDGS ذرة'].max_dm_pct !== cap.ddgs) capDataBad.push(`${cat}/DDGS ${b['DDGS ذرة'].max_dm_pct}≠${cap.ddgs}`);
+  if (b['رجيع الكون'].max_dm_pct !== cap.rice) capDataBad.push(`${cat}/رجيع ${b['رجيع الكون'].max_dm_pct}≠${cap.rice}`);
+  if ((reqCat.cotton_max_pct ?? 15) !== cap.cotton) capDataBad.push(`${cat}/قطن ${reqCat.cotton_max_pct ?? 15}≠${cap.cotton}`);
+}
+for (const r of ok) {
+  const cap = CAPS[r.category];
+  if (!cap) continue;
+  const ddgs = r.ingredients.find((l) => l.name === 'DDGS ذرة');
+  const rice = r.ingredients.find((l) => l.name === 'رجيع الكون');
+  const cotton = r.ingredients.filter((l) => [13, 14, 15].includes(l.id)).reduce((s2, l) => s2 + l.pct_dm, 0);
+  if (ddgs && ddgs.pct_dm > cap.ddgs + 0.01) capBad.push(`${r.category}/${r.variant}: DDGS ${n2(ddgs.pct_dm)}%`);
+  if (rice && rice.pct_dm > cap.rice + 0.01) capBad.push(`${r.category}/${r.variant}: رجيع ${n2(rice.pct_dm)}%`);
+  if (cotton > cap.cotton + 0.01) capBad.push(`${r.category}/${r.variant}: قطن ${n2(cotton)}%`);
+}
+addCheck(
+  'سقوف الخامات الثانوية (DDGS 12/8، رجيع الكون 8/10/5، منتجات القطن 12/8) مطبقة في البيانات وفي كل الحلول',
+  capBad.length === 0 && capDataBad.length === 0,
+  capBad.concat(capDataBad).slice(0, 4).join('، ') ||
+    `أعلى استخدام: DDGS ${n1(Math.max(...ok.map((r) => (r.ingredients.find((l) => l.name === 'DDGS ذرة') || { pct_dm: 0 }).pct_dm)))}% · رجيع الكون ${n1(Math.max(...ok.map((r) => (r.ingredients.find((l) => l.name === 'رجيع الكون') || { pct_dm: 0 }).pct_dm)))}% · قطن ${n1(Math.max(...ok.map((r) => r.ingredients.filter((l) => [13, 14, 15].includes(l.id)).reduce((s2, l) => s2 + l.pct_dm, 0))))}%`,
+);
+
 console.log(line());
 
 // ── حفظ النتائج كاملة ────────────────────────────────────────────────────────

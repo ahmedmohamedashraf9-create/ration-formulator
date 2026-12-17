@@ -11,7 +11,7 @@ const NUTRIENT_ROWS = (req, nut) => [
     actual: nut.pendf_pct,
     note: 'محتسبة من NDF × PEF — مفيش لها حد في بياناتك',
   },
-  { label: 'النشا', unit: '%', actual: nut.starch_pct, max: req.starch_max_pct },
+  { label: 'النشا', unit: '%', actual: nut.starch_pct, min: req.starch_min_pct, max: req.starch_max_pct },
   { label: 'الدهن الخام EE', unit: '%', actual: nut.ee_pct, max: req.ee_max_pct },
   { label: 'الكالسيوم Ca', unit: '%', actual: nut.ca_pct, min: req.ca_min_pct, max: req.ca_max_pct, digits: 2 },
   { label: 'الفوسفور P', unit: '%', actual: nut.p_pct, min: req.p_min_pct, digits: 2 },
@@ -20,6 +20,7 @@ const NUTRIENT_ROWS = (req, nut) => [
     unit: 'نسبة',
     actual: nut.ca_p_ratio,
     min: req.ca_p_min_ratio,
+    max: req.ca_p_max_ratio,
     digits: 2,
     // القسمة اللي بتطلع النسبة، بنفس دقة القيم المخزنة — عشان الأرقام المعروضة تتفق مع الحكم
     sub: `${trimNum(nut.ca_pct)} ÷ ${trimNum(nut.p_pct)}`,
@@ -62,6 +63,10 @@ export default function ResultView({
   setFarmName,
   currentCost,
   setCurrentCost,
+  herdSize,
+  setHerdSize,
+  milkLiters,
+  setMilkLiters,
   savedAt,
   onClearSaved,
   onBack,
@@ -103,6 +108,17 @@ export default function ResultView({
   const monthlySaving = dailySaving !== null ? dailySaving * 30 : null;
   const savingPct = hasCurrent && ok && current > 0 ? (dailySaving / current) * 100 : null;
 
+  // اقتصاديات القطيع وتكلفة اللتر (اختيارية): بتتحسب من نفس تكلفة الرأس/يوم فوق
+  const heads = Number(herdSize);
+  const hasHeads = Number.isFinite(heads) && heads > 0;
+  const herdDaily = ok && hasHeads ? totalCost * heads : null;
+  const herdMonthly = herdDaily !== null ? herdDaily * 30 : null;
+  const liters = Number(milkLiters);
+  const hasLiters = Number.isFinite(liters) && liters > 0;
+  const costPerLiter = ok && hasLiters ? totalCost / liters : null;
+  // اقتراح إنتاج اللبن من اسم الفئة (حلاب ٢٥ لتر → 25)
+  const milkHint = (String(result.category || '').match(/(\d+)\s*لتر/) || [])[1] || '';
+
   return (
     <div className="print-page">
       {savedAt ? (
@@ -138,6 +154,12 @@ export default function ResultView({
           <p className="mt-1.5 border-t border-black/15 pt-1.5 text-[10.5pt] font-semibold">
             الوفر مقابل الخلطة التقليدية: {n2(Math.abs(tradSaving))} ج.م للرأس في اليوم ({n2(Math.abs(tradMonthly))} ج.م/شهر) — التقليدية{' '}
             {n2(tradCost)} والذكية {n2(totalCost)} ج.م/يوم.
+          </p>
+        ) : null}
+        {hasHeads || hasLiters ? (
+          <p className="mt-1.5 border-t border-black/15 pt-1.5 text-[10.5pt]">
+            {hasHeads ? `القطيع: ${n0(heads)} رأس — ${n2(herdDaily)} ج.م/يوم (${n2(herdMonthly)} ج.م/شهر). ` : ''}
+            {hasLiters ? `تكلفة لتر اللبن: ${n2(costPerLiter)} ج.م على إنتاج ${n0(liters)} لتر/يوم.` : ''}
           </p>
         ) : null}
       </div>
@@ -271,6 +293,90 @@ export default function ResultView({
               فعّلها من قسم «إضافات رفع التحويل وحماية القطيع» عشان تتضاف على التكلفة اليومية.
             </Notice>
           ) : null}
+
+          {result.practical_minimum?.applied?.length ? (
+            <Notice tone="brand" title="الحد الأدنى العملي للخامات" className="mt-3">
+              {result.practical_minimum.applied.join('، ')} كانت أقل من {n1(result.practical_minimum.threshold_pct)}% من المادة الجافة، فاترفعت لـ
+              {n1(result.practical_minimum.threshold_pct)}% عشان تبقى عملية في الخلط (الزيادة في التكلفة {n2(result.practical_minimum.cost_increase)} ج.م/يوم).
+            </Notice>
+          ) : null}
+
+          {result.practical_minimum?.small?.length ? (
+            <Notice tone="amber" title="خامات بنسبة صغيرة (أقل من 1%)" className="mt-3">
+              {result.practical_minimum.small.map((s) => `${s.name} (${n2(s.pct_dm)}%)`).join('، ')} — كميات صغيرة مش عملية في الخلط اليومي،
+              ومش ممكن ترفعها من غير ما التكلفة تزيد. راجع الخامة أو فعّل بديل أرخص.
+            </Notice>
+          ) : null}
+
+          {/* ── اقتصاديات القطيع وتكلفة اللتر ── */}
+          <Card className="mt-4 overflow-hidden">
+            <SectionHeading
+              title="اقتصاديات القطيع وتكلفة اللتر"
+              hint="بيتحسبوا من تكلفة الرأس/يوم فوق (العليقة + الإضافات)."
+              aside={<Badge tone="brand">حساب تلقائي</Badge>}
+            />
+            <div className="px-4 py-4 sm:px-5">
+              <div className="no-print grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">عدد الرؤوس في القطيع (اختياري)</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    step="1"
+                    value={herdSize}
+                    onChange={(e) => setHerdSize(e.target.value)}
+                    placeholder="مثال: 20"
+                    aria-label="عدد الرؤوس في القطيع"
+                    className="tnum w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">إنتاج اللبن المتوقع (لتر/رأس/يوم، اختياري)</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.5"
+                    value={milkLiters}
+                    onChange={(e) => setMilkLiters(e.target.value)}
+                    placeholder={milkHint ? `مثال: ${milkHint}` : 'مثال: 25'}
+                    aria-label="إنتاج اللبن المتوقع باللتر للرأس في اليوم"
+                    className="tnum w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                  />
+                </label>
+              </div>
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div className="rounded-xl border border-line bg-[#faf9f5] px-3.5 py-3">
+                  <p className="text-[11.5px] font-semibold text-ink-soft">تكلفة القطيع اليومية</p>
+                  <p className="tnum mt-1 text-xl font-extrabold text-ink">
+                    {hasHeads ? n2(herdDaily) : '—'}{' '}
+                    <span className="text-[12px] font-bold text-ink-soft">ج.م/يوم</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-ink-soft">{hasHeads ? `${n0(heads)} رأس × ${n2(totalCost)} ج.م` : 'اكتب عدد الرؤوس'}</p>
+                </div>
+                <div className="rounded-xl border border-line bg-[#faf9f5] px-3.5 py-3">
+                  <p className="text-[11.5px] font-semibold text-ink-soft">تكلفة القطيع الشهرية</p>
+                  <p className="tnum mt-1 text-xl font-extrabold text-ink">
+                    {hasHeads ? n0(herdMonthly) : '—'}{' '}
+                    <span className="text-[12px] font-bold text-ink-soft">ج.م/شهر</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-ink-soft">على أساس ٣٠ يوم</p>
+                </div>
+                <div className={`rounded-xl border px-3.5 py-3 ${costPerLiter !== null ? 'border-brand-soft bg-brand-soft' : 'border-line bg-[#faf9f5]'}`}>
+                  <p className="text-[11.5px] font-semibold text-ink-soft">تكلفة لتر اللبن (علف فقط)</p>
+                  <p className={`tnum mt-1 text-xl font-extrabold ${costPerLiter !== null ? 'text-brand' : 'text-ink'}`}>
+                    {costPerLiter !== null ? n2(costPerLiter) : '—'}{' '}
+                    <span className="text-[12px] font-bold text-ink-soft">ج.م/لتر</span>
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-ink-soft">{hasLiters ? `على ${n1(liters)} لتر/يوم` : 'اكتب إنتاج اللبن'}</p>
+                </div>
+              </div>
+              <p className="no-print mt-2 text-[10.5px] leading-relaxed text-ink-soft">
+                تكلفة اللتر دي نصيب العلف والإضافات فقط، مش شاملة العمالة والكهرباء والأدوية. الشهر = ٣٠ يوم.
+              </p>
+            </div>
+          </Card>
 
           {/* ── الوفر مقابل الخلطة التقليدية (تلقائي) + خلطة المربي (يدوي) ── */}
           <Card className="mt-4 overflow-hidden">
@@ -568,7 +674,9 @@ export default function ResultView({
                 <li>• القيم الغذائية على أساس المادة الجافة، والتكلفة = مجموع (كجم طازج × السعر).</li>
                 <li>• مادة جافة الخلطة المحققة {n1(result.ration_dm_pct)}% (الحد الأدنى {req.ration_dm_min_pct}%).</li>
                 <li>• نسبة الخشن {n1(nut.forage_pct)}%، وNDF من الخشن {n1(nut.forage_ndf_pct)}%.</li>
-                <li>• منتجات القطن {n1(nut.cotton_pct)}% من المادة الجافة (الحد 15%).</li>
+                <li>• منتجات القطن {n1(nut.cotton_pct)}% من المادة الجافة (الحد {n1(result.checks.find((c) => c.id === 'cotton_max')?.limit ?? 15)}%).</li>
+                <li>• نسبة Ca:P مسموحة من {n1(req.ca_p_min_ratio)} لـ {n1(req.ca_p_max_ratio)}، والكالسيوم لحد {n2(req.ca_max_pct)}% من المادة الجافة.</li>
+                <li>• أي خامة أقل من 1% من المادة الجافة بتظهر في تنبيه، وبتترفع لـ1% لو ده مش بيغيّر التكلفة أكتر من 2%.</li>
                 <li>• القيم التقديرية (ثقة منخفضة) مكتوب عليها في جداول الخامات، ومصادرها في تبويب المراجع.</li>
               </ul>
             </Card>

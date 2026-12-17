@@ -1,9 +1,9 @@
 {
   "name": "ration-formulator",
   "private": true,
-  "version": "0.1.0",
+  "version": "2.1.0",
   "type": "module",
-  "description": "مقنن العليقة الذكي — محرك تركيب العليقة بأقل تكلفة (المرحلة ١ و٢)",
+  "description": "مقنن العليقة الذكي — محرك تركيب العليقة بأقل تكلفة (v2.0: حدود Ca:P/NDF/النشا/الكالسيوم المصححة، أسعار السوق، اقتصاديات القطيع)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
