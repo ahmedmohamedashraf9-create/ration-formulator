@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { Copy, CreditCard, MessageCircle, X } from 'lucide-react';
+import { Button, Notice } from './ui.jsx';
 import { PAYMENT, hasPaymentNumber, hasContact } from '../lib/supabase.js';
 
 export default function PaywallModal({ onClose, trialLimit }) {
@@ -15,68 +16,79 @@ export default function PaywallModal({ onClose, trialLimit }) {
   };
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="تفعيل الاشتراك">
-      <div className="w-full max-w-md rounded-t-2xl border border-line bg-card p-4 shadow-xl sm:rounded-2xl sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="text-[15px] font-bold">انتهت التجربة المجانية</h3>
+    <div
+      className="no-print fixed inset-0 z-50 flex items-end justify-center bg-forest-deep/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="تفعيل الاشتراك"
+    >
+      <div className="animate-rise w-full max-w-md rounded-t-card border border-line bg-surface shadow-lift sm:rounded-card">
+        <div className="flex items-start justify-between gap-3 border-b border-line-soft px-4 py-3.5 sm:px-5">
+          <div className="flex items-start gap-2.5">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gold-soft text-gold-deep ring-1 ring-inset ring-gold-line">
+              <CreditCard size={17} strokeWidth={1.9} aria-hidden="true" />
+            </span>
+            <h3 className="text-[17px] font-bold text-ink">انتهت التجربة المجانية</h3>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs text-ink-soft hover:bg-line-soft"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink-soft transition-colors hover:bg-muted"
+            aria-label="إغلاق"
           >
-            <X size={13} strokeWidth={1.6} aria-hidden="true" />
-            إغلاق
+            <X size={16} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
 
-        <p className="mt-2 text-[12.5px] leading-relaxed text-ink-soft">
-          استخدمت {trialLimit} حساب مجاني. لتفعيل الاشتراك يتم التحويل عبر {PAYMENT.methods}
-          {hasPaymentNumber ? ' على الرقم أدناه، ' : ' '}
-          مع إرسال صورة التحويل، ويُفعّل الاشتراك يدوياً من لوحة الإدارة بعد التأكد من التحويل.
-        </p>
+        <div className="px-4 py-4 sm:px-5">
+          <p className="text-[13px] leading-relaxed text-ink-soft">
+            استخدمت {trialLimit} حساب مجاني. لتفعيل الاشتراك يتم التحويل عبر {PAYMENT.methods}
+            {hasPaymentNumber ? ' على الرقم أدناه، ' : ' '}
+            مع إرسال صورة التحويل، ويُفعّل الاشتراك يدوياً من لوحة الإدارة بعد التأكد من التحويل.
+          </p>
 
-        {hasPaymentNumber ? (
-          <div className="mt-3 rounded-xl border border-line bg-paper px-3 py-2.5">
-            <p className="text-[10.5px] font-semibold text-ink-soft">{PAYMENT.methods}</p>
-            <div className="mt-1 flex items-center justify-between gap-2">
-              <span dir="ltr" className="tnum text-[17px] font-extrabold tracking-wide">
-                {PAYMENT.number}
-              </span>
-              <button
-                type="button"
-                onClick={copy}
-                className="rounded-lg border border-line bg-card px-2.5 py-1 text-[11.5px] font-semibold text-ink-soft hover:bg-line-soft"
-              >
-                {copied ? 'تم النسخ' : 'نسخ الرقم'}
-              </button>
+          {hasPaymentNumber ? (
+            <div className="mt-3 rounded-ctl border border-line bg-muted px-3.5 py-3">
+              <p className="text-[11.5px] font-semibold text-ink-soft">{PAYMENT.methods}</p>
+              <div className="mt-1.5 flex items-center justify-between gap-2">
+                <span dir="ltr" className="num text-[19px] font-bold tracking-wide text-ink">
+                  {PAYMENT.number}
+                </span>
+                <Button variant="secondary" size="sm" icon={Copy} onClick={copy}>
+                  {copied ? 'تم النسخ' : 'نسخ الرقم'}
+                </Button>
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className="mt-3 rounded-xl border border-amber-line bg-amber-soft px-3 py-2.5 text-[12.5px] leading-relaxed text-amber-ink">
-            سيتم توفير رقم الدفع من العيادة / الإدارة. لا يوجد رقم دفع مضبوط في التطبيق حالياً، فتواصل مع الإدارة لتفعيل حسابك.
-          </div>
-        )}
+          ) : (
+            <div className="mt-3">
+              <Notice tone="warn">
+                سيتم توفير رقم الدفع من العيادة / الإدارة. لا يوجد رقم دفع مضبوط في التطبيق حالياً، فتواصل مع الإدارة لتفعيل حسابك.
+              </Notice>
+            </div>
+          )}
 
-        {hasContact ? (
-          <div className="mt-2 rounded-xl border border-line bg-paper px-3 py-2.5">
-            <p className="text-[10.5px] font-semibold text-ink-soft">للتواصل وإرسال الإيصال</p>
-            <a
-              dir="ltr"
-              href={`https://wa.me/${String(PAYMENT.contact).replace(/[^0-9]/g, '')}`}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="tnum mt-1 block text-[15px] font-bold text-brand underline"
-            >
-              {PAYMENT.contact}
-            </a>
-          </div>
-        ) : null}
+          {hasContact ? (
+            <div className="mt-2.5 rounded-ctl border border-line bg-muted px-3.5 py-3">
+              <p className="text-[11.5px] font-semibold text-ink-soft">للتواصل وإرسال الإيصال</p>
+              <a
+                dir="ltr"
+                href={`https://wa.me/${String(PAYMENT.contact).replace(/[^0-9]/g, '')}`}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="num mt-1 inline-flex items-center gap-1.5 text-[15px] font-bold text-forest underline decoration-agri/40 underline-offset-4"
+              >
+                <MessageCircle size={15} strokeWidth={1.9} aria-hidden="true" />
+                {PAYMENT.contact}
+              </a>
+            </div>
+          ) : null}
 
-        {PAYMENT.price ? <p className="mt-2 text-[12px] font-semibold">سعر الاشتراك: {PAYMENT.price}</p> : null}
+          {PAYMENT.price ? <p className="mt-2.5 text-[12.5px] font-semibold text-ink">سعر الاشتراك: {PAYMENT.price}</p> : null}
 
-        <p className="mt-3 text-[10.5px] leading-relaxed text-ink-soft">
-          التفعيل ليس آلياً: يتم من لوحة الإدارة بعد مراجعة التحويل. وإذا كنت قد حوّلت بالفعل، أرسل الإيصال إلى الإدارة وسيُفعّل حسابك.
-        </p>
+          <p className="mt-3 text-[11.5px] leading-relaxed text-ink-soft">
+            التفعيل ليس آلياً: يتم من لوحة الإدارة بعد مراجعة التحويل. وإذا كنت قد حوّلت بالفعل، أرسل الإيصال إلى الإدارة وسيُفعّل حسابك.
+          </p>
+        </div>
       </div>
     </div>
   );

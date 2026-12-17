@@ -6,7 +6,7 @@ import { ADDITIVES, computeAdditions, defaultAdditiveSettings, needsMycotoxinBin
 import { suggestIngredients } from './lib/suggestions.js';
 import { load, save, remove } from './lib/storage.js';
 import { n1, n2 } from './lib/format.js';
-import { Badge, Card, Notice, SectionHeading, Toggle } from './components/ui.jsx';
+import { Badge, Button, Card, Field, Notice, SectionHeading, Toggle } from './components/ui.jsx';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { isSupabaseConfigured, PAYMENT, hasPaymentNumber } from './lib/supabase.js';
 import AccountChip from './components/AccountChip.jsx';
@@ -17,7 +17,19 @@ import IngredientsPanel from './components/IngredientsPanel.jsx';
 import LabModal from './components/LabModal.jsx';
 import ResultView from './components/ResultView.jsx';
 import ReferencesView from './components/ReferencesView.jsx';
-import { BookOpen, Calculator, CheckCheck, CircleSlash, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  Beaker,
+  BookOpen,
+  Calculator,
+  CheckCheck,
+  CircleSlash,
+  FlaskConical,
+  Layers,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Target,
+} from 'lucide-react';
 
 const { ingredients, requirements, bounds, engineRules, sources, pricesSample } = data;
 const BICARB_ID = ingredients.find((i) => i.name === 'بيكربونات صوديوم')?.id;
@@ -268,58 +280,70 @@ function Shell() {
     runSolve();
   };
 
+  const navBtn = (key, label, Icon) => (
+    <button
+      type="button"
+      onClick={() => {
+        setTab(key);
+        if (key === 'calc') setView('form');
+      }}
+      aria-current={tab === key ? 'page' : undefined}
+      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[9px] px-3.5 text-[13px] font-bold transition-colors ${
+        tab === key ? 'bg-forest text-white shadow-soft' : 'text-ink-soft hover:bg-surface hover:text-forest'
+      }`}
+    >
+      <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
+      {label}
+    </button>
+  );
+
   return (
-    <div className="min-h-screen bg-paper">
-      <header className="no-print sticky top-0 z-30 border-b border-brand-deep/50 bg-brand text-white shadow-sm">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-5">
-          <div className="flex items-center gap-2.5">
-            <span className="brand-tile flex h-11 w-11 shrink-0 items-center justify-center rounded-xl p-1">
-              <img src="/logo.png" alt="شعار علفة رابح" width="36" height="36" className="h-full w-full object-contain" />
-            </span>
-            <div>
-              <h1 className="text-[15px] font-extrabold leading-tight">
-                علفة رابح <span className="text-gold">|</span> Alfet Rabeh
-              </h1>
-              <p className="mt-0.5 text-[10.5px] leading-tight text-white/75">إعداد وإشراف علمي: د. سماح رابح — طب بيطري</p>
+    <div className="flex min-h-screen flex-col bg-ivory">
+      {/* ══ الترويسة ══════════════════════════════════════════════════ */}
+      <header className="no-print sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
+            <div className="flex items-center gap-2.5">
+              <span className="brand-tile flex h-11 w-11 shrink-0 items-center justify-center rounded-xl p-1 ring-1 ring-line">
+                <img src="/logo.png" alt="شعار علفة رابح" width="36" height="36" className="h-full w-full object-contain" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-display text-[16px] font-extrabold leading-tight text-forest sm:text-[17px]">
+                  علفة رابح <span className="font-sans text-gold">|</span> Alfet Rabeh
+                </p>
+                <p className="mt-0.5 text-[11px] leading-tight text-ink-soft">إعداد وإشراف علمي: د. سماح رابح — طب بيطري</p>
+              </div>
             </div>
-          </div>
-          <nav className="flex items-center gap-1 rounded-xl border border-white/20 bg-white/10 p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setTab('calc');
-                setView('form');
-              }}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-bold transition-colors ${
-                tab === 'calc' ? 'bg-gold text-[#1e2a22]' : 'text-white/80 hover:bg-white/10'
-              }`}
+
+            <nav
+              className="order-3 flex w-full items-center gap-1 rounded-ctl border border-line bg-muted p-1 sm:order-2 sm:ms-4 sm:w-auto"
+              aria-label="أقسام التطبيق"
             >
-              <Calculator size={15} strokeWidth={1.6} aria-hidden="true" />
-              الحاسبة
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('refs')}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-bold transition-colors ${
-                tab === 'refs' ? 'bg-gold text-[#1e2a22]' : 'text-white/80 hover:bg-white/10'
-              }`}
-            >
-              <BookOpen size={15} strokeWidth={1.6} aria-hidden="true" />
-              المراجع والشفافية العلمية
-            </button>
-          </nav>
-          <div className="ms-auto flex items-center gap-2">
-            <AccountChip onOpenAuth={() => { setAuthReason(''); setAuthOpen(true); }} onOpenPaywall={() => setPaywallOpen(true)} />
+              {navBtn('calc', 'الحاسبة', Calculator)}
+              {navBtn('refs', 'المراجع والشفافية', BookOpen)}
+            </nav>
+
+            <div className="order-2 ms-auto flex items-center gap-2 sm:order-3">
+              <AccountChip
+                onOpenAuth={() => {
+                  setAuthReason('');
+                  setAuthOpen(true);
+                }}
+                onOpenPaywall={() => setPaywallOpen(true)}
+              />
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-3 py-4 pb-16 sm:px-5">
+      {/* ══ المحتوى ═══════════════════════════════════════════════════ */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-28 sm:px-6 sm:py-6 lg:pb-12">
         {gateNotice && tab !== 'refs' ? (
           <div className="mb-3">
-            <Notice tone="amber">{gateNotice}</Notice>
+            <Notice tone="warn">{gateNotice}</Notice>
           </div>
         ) : null}
+
         {tab === 'refs' ? (
           <ReferencesView sources={sources} engineRules={engineRules} ingredientCount={ingredients.length} />
         ) : view === 'result' && result ? (
@@ -344,71 +368,73 @@ function Shell() {
             onPrint={() => window.print()}
           />
         ) : (
-          <div className="space-y-3.5">
+          <div className="animate-rise space-y-4">
+            {/* عنوان الصفحة */}
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+              <div>
+                <h1 className="font-display text-[26px] font-extrabold leading-tight text-forest sm:text-[30px]">
+                  تركيب عليقة بأقل تكلفة
+                </h1>
+                <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-ink-soft">
+                  اختر الفئة الإنتاجية، فعّل الخامات المتاحة عندك، اكتب سعر الكيلو الطازج، ثم احسب. كل القيم الغذائية على أساس
+                  المادة الجافة.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="gold" icon={Layers}>
+                  {req.category}
+                </Badge>
+                <Badge tone="neutral" icon={Target}>
+                  مادة جافة مأكولة {req.dmi_kg_day} كجم/يوم
+                </Badge>
+              </div>
+            </div>
+
             {isSupabaseConfigured && !user ? (
               <Notice tone="brand" title="الحساب">
-                التطبيق يعمل بحساب: سجّل الدخول (أو أنشئ حساباً) لإجراء الحساب. هناك تجربة مجانية محدودة، ويُفعّل الاشتراك بعد التحويل.
+                التطبيق يعمل بحساب: سجّل الدخول (أو أنشئ حساباً) لإجراء الحساب. هناك تجربة مجانية محدودة، ويُفعّل الاشتراك بعد
+                التحويل.
               </Notice>
             ) : null}
-            <Notice tone="amber" title="تغطي هذه النسخة 11 فئة">
-              غير مغطى في النسخة الحالية: {NOT_COVERED_AR.join('، ')}. وإذا كان حيوانك من هذه الفئات فالنتيجة استرشادية وتحتاج مراجعة الطبيب.
+
+            <Notice tone="warn" title="تغطي هذه النسخة 11 فئة">
+              غير مغطى في النسخة الحالية: {NOT_COVERED_AR.join('، ')}. وإذا كان حيوانك من هذه الفئات فالنتيجة استرشادية وتحتاج
+              مراجعة الطبيب.
             </Notice>
 
+            {/* ── ١ الفئة ── */}
             <Card className="overflow-hidden">
-              <SectionHeading step="١" title="اختر الفئة" hint="لكل فئة احتياجاتها وحدودها من ملفات البيانات" aside={<Badge tone="brand">مادة جافة مأكولة {req.dmi_kg_day} كجم/يوم</Badge>} />
+              <SectionHeading
+                step="١"
+                icon={Layers}
+                title="الفئة الإنتاجية"
+                hint="لكل فئة احتياجاتها وحدودها من ملفات البيانات. بطاقة الفئة تعرض أهم الاحتياجات قبل الاختيار."
+                aside={<Badge tone="brand">{requirements.length} فئة</Badge>}
+              />
               <CategoryPicker requirements={requirements} value={category} onChange={setCategory} />
             </Card>
 
+            {/* ── ٢ الخامات والأسعار ── */}
             <Card className="overflow-hidden">
               <SectionHeading
                 step="٢"
+                icon={FlaskConical}
                 title="الخامات والأسعار"
                 hint="فعّل ما هو متاح لديك، واكتب سعر الكيلو الطازج. تُحفظ آخر الأسعار المدخلة في المتصفح."
                 aside={
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge>
-                      {enabledCount} خامة مفعّلة · {pricedCount} لها سعر
+                  <>
+                    <Badge tone="brand">
+                      {enabledCount} خامة مفعّلة
                     </Badge>
-                    <button
-                      type="button"
-                      onClick={fillSample}
-                      className="flex items-center gap-1 rounded-lg border border-gold-line bg-gold-soft px-2.5 py-1 text-[11.5px] font-bold text-amber-ink hover:brightness-[0.98]"
-                    >
-                      <Sparkles size={13} strokeWidth={1.6} aria-hidden="true" />
-                      تعبئة أسعار استرشادية للتجربة
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEnabled(defaultEnabled())}
-                      className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11.5px] font-semibold text-ink-soft hover:bg-line-soft"
-                    >
-                      <CheckCheck size={13} strokeWidth={1.6} aria-hidden="true" />
-                      تفعيل الكل
-                    </button>
-                    <button
-                      type="button"
-                      onClick={disableAll}
-                      className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11.5px] font-semibold text-ink-soft hover:bg-line-soft"
-                    >
-                      <CircleSlash size={13} strokeWidth={1.6} aria-hidden="true" />
-                      تعطيل الكل
-                    </button>
-                    <button
-                      type="button"
-                      onClick={resetPrices}
-                      className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11.5px] font-semibold text-ink-soft hover:bg-line-soft"
-                    >
-                      <RotateCcw size={13} strokeWidth={1.6} aria-hidden="true" />
-                      تصفير الأسعار
-                    </button>
-                  </div>
+                    <Badge tone={pricedCount > 0 ? 'neutral' : 'warn'}>{pricedCount} لها سعر</Badge>
+                  </>
                 }
               />
               {usedSample ? (
-                <div className="px-4 pt-3">
-                  <Notice tone="amber">
-                    هذه الأسعار <strong>استرشادية للتجربة فقط</strong> (أرقام تجريبية وليست أسعار السوق). اكتب أسعارك الحقيقية قبل أي
-                    قرار شراء.
+                <div className="px-4 pt-3.5 sm:px-5">
+                  <Notice tone="warn">
+                    هذه الأسعار <strong>استرشادية للتجربة فقط</strong> (أرقام تجريبية وليست أسعار السوق). اكتب أسعارك الحقيقية قبل
+                    أي قرار شراء.
                   </Notice>
                 </div>
               ) : null}
@@ -421,19 +447,37 @@ function Shell() {
                 onPrice={setPrice}
                 onLab={setLab}
                 onOpenLab={setLabTarget}
+                actions={
+                  <>
+                    <Button variant="gold" size="sm" icon={Sparkles} onClick={fillSample}>
+                      أسعار استرشادية للتجربة
+                    </Button>
+                    <Button variant="secondary" size="sm" icon={CheckCheck} onClick={() => setEnabled(defaultEnabled())}>
+                      تفعيل الكل
+                    </Button>
+                    <Button variant="secondary" size="sm" icon={CircleSlash} onClick={disableAll}>
+                      تعطيل الكل
+                    </Button>
+                    <Button variant="ghost" size="sm" icon={RotateCcw} onClick={resetPrices}>
+                      تصفير الأسعار
+                    </Button>
+                  </>
+                }
               />
             </Card>
 
+            {/* ── ٣ الإضافات ── */}
             <Card className="overflow-hidden">
               <SectionHeading
                 step="٣"
+                icon={ShieldCheck}
                 title="إضافات رفع التحويل وحماية القطيع"
                 hint="اختيارية — جرعة بالجرام للرأس يومياً، وسعر الكيلو إن توفّر. تُضاف إلى التكلفة اليومية، ولا تدخل في معادلة أقل تكلفة ولا في قيود الخلطة."
                 aside={
                   addonPreview.has_cost ? (
                     <Badge tone="brand">{n2(addonPreview.total)} ج.م/يوم</Badge>
                   ) : anyAddonOn ? (
-                    <Badge tone="amber">مفعّلة — تحتاج سعراً</Badge>
+                    <Badge tone="warn">مفعّلة — تحتاج سعراً</Badge>
                   ) : (
                     <Badge>غير مفعّلة</Badge>
                   )
@@ -449,20 +493,20 @@ function Shell() {
                       ? (grams / 1000) * price
                       : null;
                   return (
-                    <div key={a.key} className="flex flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:px-5">
+                    <div key={a.key} className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2.5">
                           <Toggle checked={!!v.on} onChange={(next) => setAddon(a.key, { on: next })} label={a.name} id={`addon-${a.key}`} />
-                          <span className="text-[13px] font-bold">{a.name}</span>
-                          {a.key === BINDER_KEY ? <Badge tone="amber">مهمة مع الذرة والسيلاج وكسب الذرة DDGS</Badge> : null}
+                          <span className={`text-[14.5px] font-bold ${v.on ? 'text-ink' : 'text-ink-soft'}`}>{a.name}</span>
+                          {a.key === BINDER_KEY ? <Badge tone="warn">مهمة مع الذرة والسيلاج وكسب الذرة DDGS</Badge> : null}
                         </div>
-                        <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
+                        <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
                           {a.benefit} · {a.dose_note}
                         </p>
                       </div>
-                      <div className="flex items-end gap-2">
-                        <label className="block w-24 shrink-0">
-                          <span className="mb-1 block text-[10.5px] font-semibold text-ink-soft">جم/رأس/يوم</span>
+                      <div className="flex flex-wrap items-end gap-2 sm:flex-nowrap">
+                        <label className="block w-[112px] shrink-0">
+                          <span className="mb-1 block text-[11px] font-medium text-ink-soft">جم/رأس/يوم</span>
                           <input
                             type="number"
                             inputMode="decimal"
@@ -472,11 +516,11 @@ function Shell() {
                             value={v.grams ?? ''}
                             onChange={(e) => setAddon(a.key, { grams: e.target.value })}
                             aria-label={`جرعة ${a.name} بالجرام للرأس في اليوم`}
-                            className="tnum w-full rounded-lg border border-line bg-card px-2 py-1.5 text-[12.5px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:opacity-50"
+                            className="input num h-11 text-center text-[13.5px]"
                           />
                         </label>
-                        <label className="block w-28 shrink-0">
-                          <span className="mb-1 block text-[10.5px] font-semibold text-ink-soft">سعر الكيلو (اختياري)</span>
+                        <label className="block w-[124px] shrink-0">
+                          <span className="mb-1 block text-[11px] font-medium text-ink-soft">سعر الكيلو (اختياري)</span>
                           <input
                             type="number"
                             inputMode="decimal"
@@ -486,10 +530,14 @@ function Shell() {
                             value={v.price ?? ''}
                             onChange={(e) => setAddon(a.key, { price: e.target.value })}
                             aria-label={`سعر كيلو ${a.name}`}
-                            className="tnum w-full rounded-lg border border-line bg-card px-2 py-1.5 text-[12.5px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:opacity-50"
+                            className="input num h-11 text-center text-[13.5px]"
                           />
                         </label>
-                        <span className="w-20 shrink-0 pb-1.5 text-[11.5px] font-bold text-ink-soft">
+                        <span
+                          className={`num flex h-11 min-w-[92px] items-center justify-center rounded-ctl px-2 text-[12.5px] font-bold ${
+                            cost !== null ? 'bg-agri-soft text-forest' : 'bg-muted text-ink-soft'
+                          }`}
+                        >
                           {cost !== null ? `${n2(cost)} ج.م/يوم` : v.on ? 'يحتاج سعراً' : '—'}
                         </span>
                       </div>
@@ -499,11 +547,16 @@ function Shell() {
               </div>
             </Card>
 
+            {/* ── ٤ الجرعات الثابتة ── */}
             <Card className="overflow-hidden">
-              <SectionHeading step="٤" title="الجرعات الثابتة والبيكربونات" hint="الملح والبريمكس جرعة ثابتة من بطاقة المنتج، والبيكربونات اختيارية في جميع الفئات (الحد الأدنى 0)" />
+              <SectionHeading
+                step="٤"
+                icon={Beaker}
+                title="الجرعات الثابتة والبيكربونات"
+                hint="الملح والبريمكس جرعة ثابتة من بطاقة المنتج، والبيكربونات اختيارية في جميع الفئات (الحد الأدنى 0)."
+              />
               <div className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-3 sm:px-5">
-                <label className="block">
-                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">ملح طعام (% من المادة الجافة)</span>
+                <Field label="ملح طعام" unit="% من المادة الجافة">
                   <input
                     type="number"
                     inputMode="decimal"
@@ -511,11 +564,10 @@ function Shell() {
                     step="0.1"
                     value={doses.salt}
                     onChange={(e) => setDoses((d) => ({ ...d, salt: e.target.value }))}
-                    className="tnum w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                    className="input num h-11 text-[14px] font-semibold"
                   />
-                </label>
-                <label className="block">
-                  <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">بريمكس أملاح وفيتامينات (% من المادة الجافة)</span>
+                </Field>
+                <Field label="بريمكس أملاح وفيتامينات" unit="% من المادة الجافة">
                   <input
                     type="number"
                     inputMode="decimal"
@@ -523,83 +575,127 @@ function Shell() {
                     step="0.1"
                     value={doses.premix}
                     onChange={(e) => setDoses((d) => ({ ...d, premix: e.target.value }))}
-                    className="tnum w-full rounded-xl border border-line bg-card px-3 py-2 text-[13px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                    className="input num h-11 text-[14px] font-semibold"
                   />
-                </label>
-                <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-paper px-3 py-2">
-                  <span>
-                    <span className="block text-[12.5px] font-bold">بيكربونات صوديوم</span>
-                    <span className="block text-[10.5px] text-ink-soft">اختيارية — تظهر التوصية عند ارتفاع النشا أو نقص الألياف الخشنة</span>
+                </Field>
+                <div className="flex items-center justify-between gap-3 rounded-ctl border border-line bg-muted px-3.5 py-2.5">
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-bold text-ink">بيكربونات صوديوم</span>
+                    <span className="mt-0.5 block text-[11.5px] leading-relaxed text-ink-soft">
+                      اختيارية — تظهر التوصية عند ارتفاع النشا أو نقص الألياف الخشنة
+                    </span>
                   </span>
-                  <input
-                    type="checkbox"
-                    checked={bicarb}
-                    onChange={(e) => setBicarb(e.target.checked)}
-                    className="h-4 w-4 accent-[#234b38]"
-                  />
-                </label>
+                  <Toggle checked={bicarb} onChange={setBicarb} label="بيكربونات صوديوم" />
+                </div>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft px-4 py-3 sm:px-5">
-                <div className="space-y-1">
-                  <p className="text-[11.5px] leading-relaxed text-ink-soft">
+
+              <div className="flex flex-col gap-3 border-t border-line-soft bg-muted/50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div className="min-w-0 space-y-1.5">
+                  <p className="text-[12px] leading-relaxed text-ink-soft">
                     {req.category} · مادة جافة مأكولة {req.dmi_kg_day} كجم/يوم · ثقة الاحتياجات: {req.confidence}
                   </p>
-                  <p className="tnum text-[11px] leading-relaxed text-ink-soft">
-                    حدود الفئة: NDF {n1(req.ndf_min_pct)}–{n1(req.ndf_max_pct)}% · النشا {req.starch_min_pct !== undefined ? `${n1(req.starch_min_pct)}–` : '≤ '}
-                    {n1(req.starch_max_pct)}% · Ca {n2(req.ca_min_pct)}–{n2(req.ca_max_pct)}% · Ca:P {n1(req.ca_p_min_ratio)}–{n1(req.ca_p_max_ratio)}
+                  <p className="text-[11.5px] leading-relaxed text-ink-soft">
+                    حدود الفئة: NDF <span dir="ltr" className="num">{n1(req.ndf_min_pct)}–{n1(req.ndf_max_pct)}%</span> · النشا{' '}
+                    <span dir="ltr" className="num">{req.starch_min_pct !== undefined ? `${n1(req.starch_min_pct)}–` : '≤ '}{n1(req.starch_max_pct)}%</span> · Ca{' '}
+                    <span dir="ltr" className="num">{n2(req.ca_min_pct)}–{n2(req.ca_max_pct)}%</span> · Ca:P{' '}
+                    <span dir="ltr" className="num">{n1(req.ca_p_min_ratio)}–{n1(req.ca_p_max_ratio)}</span>
                   </p>
                   {isSupabaseConfigured ? (
-                    <p className="text-[11px] leading-relaxed text-ink-soft">
+                    <p className="text-[11.5px] leading-relaxed text-ink-soft">
                       التجربة المجانية تتطلب تسجيل دخول سريع بالبريد الإلكتروني (حساب واحد = تجربة واحدة).
                       {PAYMENT.price ? ` سعر الاشتراك: ${PAYMENT.price}.` : ''}
                       {hasPaymentNumber ? ` للاشتراك: ${PAYMENT.number} (${PAYMENT.methods}).` : ''}
                     </p>
                   ) : null}
                   {doseError ? (
-                    <p role="alert" className="rounded-lg bg-danger-soft px-2.5 py-1.5 text-[11.5px] font-semibold text-danger">
+                    <p role="alert" className="rounded-ctl border border-err-line bg-err-soft px-3 py-2 text-[12px] font-semibold leading-relaxed text-err">
                       {doseError}
                     </p>
                   ) : null}
                 </div>
-                <button
-                  type="button"
+                <Button
+                  size="lg"
+                  icon={Calculator}
                   onClick={solve}
                   disabled={solving || Boolean(doseError)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-[13.5px] font-extrabold text-white shadow-sm transition-colors hover:bg-brand-dark disabled:opacity-60 sm:w-auto"
+                  className="w-full shrink-0 sm:w-auto"
                 >
-                  <Calculator size={17} strokeWidth={1.6} aria-hidden="true" />
                   {solving ? 'جارٍ الحساب…' : 'احسب أقل تكلفة'}
-                </button>
+                </Button>
               </div>
             </Card>
           </div>
         )}
       </main>
 
-      <footer className="no-print border-t border-line bg-card px-3 py-5 text-center text-[10.5px] leading-relaxed text-ink-soft sm:px-5">
-        <p className="text-[12px] font-extrabold text-ink">
-          علفة رابح <span className="text-gold">|</span> Alfet Rabeh
-        </p>
-        <p className="mt-0.5 text-[11px] font-semibold text-brand">إعداد وإشراف علمي: د. سماح رابح — طب بيطري</p>
-        <p className="mt-1.5">أقل تكلفة · على أساس المادة الجافة · 11 فئة إنتاجية</p>
-        <p className="mt-1.5">
-          القيم الغذائية على أساس المادة الجافة · التكلفة = مجموع (كجم طازج × السعر) ·{' '}
-          {isSupabaseConfigured
-            ? 'التطبيق بحساب مجاني يسمح بتجربة واحدة لكل حساب، ويُفعّل الاشتراك بعد التحويل · أسعارك محفوظة على جهازك.'
-            : 'نسخة تجريبية محلية بدون حساب · أسعارك محفوظة على جهازك.'}
-        </p>
+      {/* ══ شريط الحساب الثابت على الموبايل ═══════════════════════════ */}
+      {tab === 'calc' && view === 'form' ? (
+        <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 py-2.5 shadow-[0_-10px_28px_-20px_rgba(21,60,43,0.5)] backdrop-blur lg:hidden">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[12.5px] font-bold text-forest">{req.category}</p>
+              <p className="num text-[11px] text-ink-soft">
+                {enabledCount} خامة مفعّلة · {pricedCount} لها سعر
+              </p>
+            </div>
+            <Button size="md" icon={Calculator} onClick={solve} disabled={solving || Boolean(doseError)} className="shrink-0">
+              {solving ? 'جارٍ الحساب…' : 'احسب'}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* ══ التذييل ═══════════════════════════════════════════════════ */}
+      <footer className="no-print border-t border-line bg-surface">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-7 sm:px-6 md:grid-cols-3">
+          <div>
+            <p className="font-display text-[16px] font-extrabold text-forest">
+              علفة رابح <span className="font-sans text-gold">|</span> Alfet Rabeh
+            </p>
+            <p className="mt-1 text-[12.5px] font-semibold text-agri">إعداد وإشراف علمي: د. سماح رابح — طب بيطري</p>
+            <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">أقل تكلفة · على أساس المادة الجافة · 11 فئة إنتاجية</p>
+          </div>
+
+          <div>
+            <p className="text-[12.5px] font-bold text-ink">كيف يُحسب</p>
+            <p className="mt-1.5 text-[12px] leading-relaxed text-ink-soft">
+              القيم الغذائية على أساس المادة الجافة · التكلفة = مجموع (كجم طازج × السعر).
+            </p>
+            <p className="mt-1.5 text-[12px] leading-relaxed text-ink-soft">
+              {isSupabaseConfigured
+                ? 'التطبيق بحساب مجاني يسمح بتجربة واحدة لكل حساب، ويُفعّل الاشتراك بعد التحويل · أسعارك محفوظة على جهازك.'
+                : 'نسخة تجريبية محلية بدون حساب · أسعارك محفوظة على جهازك.'}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[12.5px] font-bold text-ink">المراجع</p>
+            <p className="mt-1.5 text-[12px] leading-relaxed text-ink-soft">
+              كل قاعدة ومرجع في تبويب «المراجع والشفافية العلمية»، بما فيه ما لم يُغطَّ بعد.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setTab('refs');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-lg text-[12.5px] font-bold text-forest underline decoration-agri/40 underline-offset-4 hover:decoration-agri"
+            >
+              <BookOpen size={14} strokeWidth={1.9} aria-hidden="true" />
+              المراجع والشفافية العلمية
+            </button>
+          </div>
+        </div>
+        <div className="border-t border-line-soft">
+          <div className="mx-auto max-w-6xl px-4 py-3 text-[11.5px] leading-relaxed text-ink-soft sm:px-6">
+            التقرير استرشادي، والمراجعة النهائية للطبيب البيطري / خبير التغذية.
+          </div>
+        </div>
       </footer>
 
-      {authOpen ? (
-        <AuthModal
-          onClose={() => setAuthOpen(false)}
-          reason={authReason}
-        />
-      ) : null}
+      {authOpen ? <AuthModal onClose={() => setAuthOpen(false)} reason={authReason} /> : null}
 
-      {paywallOpen ? (
-        <PaywallModal onClose={() => setPaywallOpen(false)} trialLimit={profile.trial_limit} />
-      ) : null}
+      {paywallOpen ? <PaywallModal onClose={() => setPaywallOpen(false)} trialLimit={profile.trial_limit} /> : null}
 
       {labTarget ? (
         <LabModal

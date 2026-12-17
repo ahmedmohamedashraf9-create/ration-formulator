@@ -9,6 +9,11 @@ export const n1 = (v) => nf(v, 1);
 export const n2 = (v) => nf(v, 2);
 export const n3 = (v) => nf(v, 3);
 
+// نسبة مئوية كوحدة واحدة داخل نص عربي: العزل الثنائي الاتجاه يبقي علامة % ملتصقة بالرقم
+// بدل أن تقفز إلى أول النص (مشكلة شائعة في النص العربي RTL).
+export const pct = (v, digits = 1) =>
+  Number.isFinite(Number(v)) ? `\u2066${nf(v, digits)}%\u2069` : '—';
+
 export const egp = (v, digits = 2) => (Number.isFinite(Number(v)) ? `${nf(v, digits)} ج.م` : '—');
 
 export const todayAr = () =>

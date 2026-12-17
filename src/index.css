@@ -1,70 +1,174 @@
 @import "tailwindcss";
 
+/* ═══════════════════════════════════════════════════════════════════════
+   علفة رابح | Alfet Rabeh — نظام التصميم (v2.3)
+   لون واحد لكل معنى: أخضر الغابة للهوية والأفعال، الذهبي لمسة فاخرة فقط،
+   الأزرق العلمي للبيانات التقنية، الأحمر للأخطاء فقط.
+   ═══════════════════════════════════════════════════════════════════════ */
 @theme {
-  /* الهوية: أخضر مريمي عميق + ذهبي */
-  --color-brand: #234b38;
-  --color-brand-dark: #1a3929;
-  --color-brand-deep: #142c20;
-  --color-brand-soft: #e9f0ea;
-  --color-gold: #c99a4e;
-  --color-gold-dark: #a97c34;
-  --color-gold-soft: #f8f0e1;
-  --color-gold-line: #e7d3ac;
+  /* ── الهوية ─────────────────────────────────────────────────────── */
+  --color-forest: #153c2b;
+  --color-forest-deep: #0f2c1f;
+  --color-forest-mid: #1c4a36;
+  --color-agri: #28734c;
+  --color-agri-soft: #e6f0e8;
+  --color-agri-line: #cfe0d3;
 
-  /* الأسطح والحدود */
-  --color-paper: #faf7f2;
+  /* ── اللمسة الذهبية ─────────────────────────────────────────────── */
+  --color-gold: #d8a64b;
+  --color-gold-deep: #b4832f;
+  --color-gold-soft: #fbf3e2;
+  --color-gold-line: #eeddb8;
+
+  /* ── الأسطح ─────────────────────────────────────────────────────── */
+  --color-ivory: #f4f2e9;
+  --color-surface: #ffffff;
+  --color-muted: #f7f8f5;
+
+  /* ── النصوص ─────────────────────────────────────────────────────── */
+  --color-ink: #1c2922;
+  --color-ink-soft: #627365;
+
+  /* ── الحدود ─────────────────────────────────────────────────────── */
+  --color-line: #e3e7e1;
+  --color-line-soft: #eef1ec;
+
+  /* ── دلالات وظيفية ──────────────────────────────────────────────── */
+  --color-sci: #315e87;
+  --color-sci-soft: #eaf1f7;
+  --color-sci-line: #cddeeb;
+  --color-warn: #c58a2a;
+  --color-warn-ink: #8a5f1e;
+  --color-warn-soft: #fbf2df;
+  --color-warn-line: #edd9ae;
+  --color-err: #b84040;
+  --color-err-soft: #fbeded;
+  --color-err-line: #efcfcf;
+
+  /* ── أسماء قديمة باقية كأسماء مستعارة ───────────────────────────── */
+  --color-brand: #153c2b;
+  --color-brand-dark: #0f2c1f;
+  --color-brand-deep: #0f2c1f;
+  --color-brand-soft: #e6f0e8;
+  --color-paper: #f4f2e9;
   --color-card: #ffffff;
-  --color-line: #e8dfce;
-  --color-line-soft: #f0e9db;
-
-  /* النصوص */
-  --color-ink: #1e2a22;
-  --color-ink-soft: #5b6660;
-
-  /* ألوان وظيفية (متوافقة مع الأسماء القديمة) */
   --color-amber-ink: #8a5f1e;
-  --color-amber-soft: #f8f0e1;
-  --color-amber-line: #e7d3ac;
-  --color-danger: #a3271c;
-  --color-danger-soft: #fdecea;
-  --color-danger-line: #f3c9c4;
+  --color-amber-soft: #fbf2df;
+  --color-amber-line: #edd9ae;
+  --color-danger: #b84040;
+  --color-danger-soft: #fbeded;
+  --color-danger-line: #efcfcf;
 
-  --font-sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
-  --shadow-soft: 0 1px 2px rgba(35, 75, 56, 0.05), 0 4px 14px rgba(35, 75, 56, 0.04);
-  --shadow-card: 0 1px 2px rgba(35, 75, 56, 0.06), 0 6px 18px rgba(35, 75, 56, 0.05);
+  /* ── الخطوط ─────────────────────────────────────────────────────── */
+  --font-display: "Cairo", "IBM Plex Sans Arabic", Tahoma, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+  --font-num: "Inter", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+
+  /* ── الأنصاف والظلال ────────────────────────────────────────────── */
+  --radius-card: 16px;
+  --radius-ctl: 12px;
+  --shadow-soft: 0 1px 2px rgba(21, 60, 43, 0.05), 0 6px 16px -8px rgba(21, 60, 43, 0.12);
+  --shadow-card: 0 1px 2px rgba(21, 60, 43, 0.06), 0 12px 28px -16px rgba(21, 60, 43, 0.2);
+  --shadow-lift: 0 2px 4px rgba(21, 60, 43, 0.06), 0 18px 38px -18px rgba(21, 60, 43, 0.24);
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  background: var(--color-paper);
+  background: var(--color-ivory);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.65;
   font-feature-settings: "tnum" 1;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
+  font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: 0;
+  line-height: 1.35;
+  margin: 0;
 }
 
-/* أرقام ثابتة العرض في الجداول */
-.tnum {
+::selection {
+  background: #cfe0d3;
+  color: var(--color-forest-deep);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-agri);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* الأرقام: Inter بعرض ثابت في كل الجداول والنتائج */
+@layer components {
+  .num,
+  .tnum {
+    font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+}
+
+@layer components {
+/* ── الحقول ─────────────────────────────────────────────────────────── */
+.input {
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--radius-ctl);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  padding: 0.5rem 0.75rem;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.input.num {
+  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
 }
 
-/* شعار داخل الهيدر الأخضر: مربع عاجي حتى تظهر تفاصيل الرسم */
-.brand-tile {
-  background: #faf7f2;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+.input::placeholder {
+  color: #96a29a;
+  font-weight: 400;
 }
 
+.input:hover:not(:disabled) {
+  border-color: #cfd8cf;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-agri);
+  box-shadow: 0 0 0 3px rgba(40, 115, 76, 0.14);
+}
+
+.input:disabled {
+  background: var(--color-muted);
+  color: #96a29a;
+  cursor: not-allowed;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--color-err);
+  box-shadow: 0 0 0 3px rgba(184, 64, 64, 0.12);
+}
+}
+
+/* إخفاء أسهم حقول الأرقام (المربي بيكتب الرقم بنفسه) */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
@@ -75,7 +179,56 @@ input[type="number"] {
   appearance: textfield;
 }
 
-/* ── تقرير الطباعة ─────────────────────────────────────────── */
+/* ── شعار داخل مربع عاجي (الهيدر والتقرير) ──────────────────────────── */
+.brand-tile {
+  background: #fbfaf5;
+  box-shadow: inset 0 0 0 1px rgba(21, 60, 43, 0.06);
+}
+
+/* ── حركة خفيفة ومحترمة لتفضيل تقليل الحركة ─────────────────────────── */
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: fade-rise 0.28s ease-out both;
+}
+
+@keyframes soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.animate-soft-pulse {
+  animation: soft-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── تقرير الطباعة A4 ───────────────────────────────────────────────── */
 .print-only {
   display: none;
 }
@@ -83,54 +236,87 @@ input[type="number"] {
 @media print {
   @page {
     size: A4;
-    margin: 12mm 12mm 14mm;
+    margin: 11mm 11mm 12mm;
   }
+
   html,
   body {
     background: #fff !important;
     color: #000;
+    font-size: 10pt;
   }
+
   .no-print {
     display: none !important;
   }
+
   .print-only {
     display: block !important;
   }
+
   .print-page {
     padding: 0 !important;
     margin: 0 !important;
     max-width: none !important;
   }
-  .card {
-    border: 1px solid #cfcfcf !important;
+
+  .card,
+  .print-card {
+    border: 1px solid #c9c9c9 !important;
     box-shadow: none !important;
     break-inside: avoid;
+    border-radius: 0 !important;
+    background: #fff !important;
   }
+
   table {
-    font-size: 10pt;
+    font-size: 9.5pt;
     width: 100%;
   }
+
   thead {
     display: table-header-group;
   }
+
   tr {
     break-inside: avoid;
   }
+
   .print-break {
     break-before: page;
   }
+
   a {
     text-decoration: none;
     color: #000;
   }
+
   .brand-tile {
     background: #fff !important;
     box-shadow: none !important;
   }
+
   /* ورق أبيض في الطباعة بدل خلفية الصفحة العاجية */
   .print-page,
   .print-page .card,
-  .print-page .bg-paper {
+  .print-page .bg-paper,
+  .print-page .bg-ivory,
+  .print-page .bg-muted {
     background: #fff !important;
+  }
+
+  .print-page .text-ink-soft,
+  .print-page .text-brand {
+    color: #222 !important;
+  }
+
+  /* البطاقة الغامقة (تكلفة الرأس) تُطبع بيضاء بنص أسود حتى تبقى مقروءة */
+  .stat-primary {
+    background: #fff !important;
+    border: 1px solid #999 !important;
+  }
+  .stat-primary *,
+  .stat-primary .num {
+    color: #000 !important;
   }
 }

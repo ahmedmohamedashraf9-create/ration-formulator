@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { LogIn, UserPlus, X } from 'lucide-react';
+import { Button, Notice } from './ui.jsx';
 import { useAuth } from '../lib/auth.jsx';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -73,122 +74,129 @@ export default function AuthModal({ onClose, initialMode = 'signin', reason }) {
   };
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="تسجيل الدخول">
-      <div className="w-full max-w-md rounded-t-2xl border border-line bg-card p-4 shadow-xl sm:rounded-2xl sm:p-5">
-        <div className="mb-3 flex items-center gap-2.5 border-b border-line-soft pb-3">
-          <img src="/logo.png" alt="شعار علفة رابح" width="52" height="52" className="h-[52px] w-[52px] shrink-0 object-contain" />
-          <div>
-            <p className="text-[14px] font-extrabold leading-tight">
-              علفة رابح <span className="text-gold">|</span> Alfet Rabeh
+    <div
+      className="no-print fixed inset-0 z-50 flex items-end justify-center bg-forest-deep/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="تسجيل الدخول"
+    >
+      <div className="animate-rise w-full max-w-md rounded-t-card border border-line bg-surface shadow-lift sm:rounded-card">
+        <div className="flex items-center gap-3 border-b border-line-soft px-4 py-3.5 sm:px-5">
+          <span className="brand-tile flex h-12 w-12 shrink-0 items-center justify-center rounded-xl p-1 ring-1 ring-line">
+            <img src="/logo.png" alt="شعار علفة رابح" width="48" height="48" className="h-full w-full object-contain" />
+          </span>
+          <div className="min-w-0">
+            <p className="font-display text-[15px] font-extrabold leading-tight text-forest">
+              علفة رابح <span className="font-sans text-gold">|</span> Alfet Rabeh
             </p>
-            <p className="text-[10.5px] leading-tight text-ink-soft">إعداد وإشراف علمي: د. سماح رابح — طب بيطري</p>
-          </div>
-        </div>
-
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-[15px] font-bold">{mode === 'signin' ? 'تسجيل الدخول' : 'حساب جديد'}</h3>
-            {reason ? <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">{reason}</p> : null}
+            <p className="mt-0.5 text-[11px] leading-tight text-ink-soft">إعداد وإشراف علمي: د. سماح رابح — طب بيطري</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs text-ink-soft hover:bg-line-soft"
+            className="ms-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink-soft transition-colors hover:bg-muted"
+            aria-label="إغلاق"
           >
-            <X size={13} strokeWidth={1.6} aria-hidden="true" />
-            إغلاق
+            <X size={16} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-3 flex gap-1 rounded-xl border border-line bg-paper p-1">
-          {[
-            ['signin', 'دخول'],
-            ['signup', 'حساب جديد'],
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => {
-                setMode(key);
-                setError(null);
-                setInfo(null);
-                setShowPassword(false);
-              }}
-              className={`flex-1 rounded-lg px-3 py-1.5 text-[12.5px] font-bold ${mode === key ? 'bg-brand text-white' : 'text-ink-soft'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <div className="px-4 py-4 sm:px-5">
+          <h3 className="text-[18px] font-bold text-ink">{mode === 'signin' ? 'تسجيل الدخول' : 'حساب جديد'}</h3>
+          {reason ? <p className="mt-1 text-[12.5px] leading-relaxed text-ink-soft">{reason}</p> : null}
 
-        <form onSubmit={submit} noValidate className="mt-3 space-y-3">
-          <label className="block">
-            <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">البريد الإلكتروني</span>
-            <input
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              dir="ltr"
-              className="w-full rounded-xl border border-line bg-card px-3 py-2 text-left text-[13px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">كلمة المرور</span>
-            <span className="relative block" dir="ltr">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="6 أحرف على الأقل"
-                dir="ltr"
-                className="w-full rounded-xl border border-line bg-card py-2 pe-16 ps-3 text-left text-[13px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
-              />
+          <div className="mt-3 flex gap-1 rounded-ctl border border-line bg-muted p-1">
+            {[
+              ['signin', 'دخول'],
+              ['signup', 'حساب جديد'],
+            ].map(([key, label]) => (
               <button
+                key={key}
                 type="button"
-                onClick={() => setShowPassword((s) => !s)}
-                aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-                className="absolute inset-y-0 end-1.5 my-auto h-7 rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-ink-soft hover:bg-line-soft"
+                onClick={() => {
+                  setMode(key);
+                  setError(null);
+                  setInfo(null);
+                  setShowPassword(false);
+                }}
+                aria-pressed={mode === key}
+                className={`min-h-[38px] flex-1 rounded-[9px] px-3 text-[13px] font-bold transition-colors ${
+                  mode === key ? 'bg-surface text-forest shadow-soft' : 'text-ink-soft hover:text-ink'
+                }`}
               >
-                {showPassword ? 'إخفاء' : 'إظهار'}
+                {label}
               </button>
-            </span>
-          </label>
+            ))}
+          </div>
 
-          {mode === 'signin' ? (
-            <div className="text-start">
-              <button type="button" onClick={forgot} disabled={busy} className="text-[11.5px] font-semibold text-brand underline disabled:opacity-60">
-                نسيت كلمة المرور؟
-              </button>
-            </div>
-          ) : null}
+          <form onSubmit={submit} noValidate className="mt-3 space-y-3">
+            <label className="block">
+              <span className="mb-1 block text-[12.5px] font-semibold text-ink">البريد الإلكتروني</span>
+              <input
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                dir="ltr"
+                className="input h-11 text-left text-[14px]"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[12.5px] font-semibold text-ink">كلمة المرور</span>
+              <span className="relative block" dir="ltr">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="6 أحرف على الأقل"
+                  dir="ltr"
+                  className="input h-11 pe-[74px] ps-3 text-left text-[14px]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  className="absolute inset-y-0 end-1.5 my-auto h-8 rounded-lg border border-line bg-surface px-2 text-[11px] font-semibold text-ink-soft transition-colors hover:bg-muted"
+                >
+                  {showPassword ? 'إخفاء' : 'إظهار'}
+                </button>
+              </span>
+            </label>
 
-          {error ? (
-            <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-[12px] text-danger">
-              {error}
-            </p>
-          ) : null}
-          {info ? (
-            <p role="status" className="rounded-lg bg-brand-soft px-3 py-2 text-[12px] text-brand-dark">
-              {info}
-            </p>
-          ) : null}
+            {mode === 'signin' ? (
+              <div className="text-start">
+                <button
+                  type="button"
+                  onClick={forgot}
+                  disabled={busy}
+                  className="text-[12px] font-semibold text-forest underline decoration-agri/40 underline-offset-4 hover:decoration-agri disabled:opacity-60"
+                >
+                  نسيت كلمة المرور؟
+                </button>
+              </div>
+            ) : null}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-xl bg-brand px-4 py-2.5 text-[13px] font-extrabold text-white hover:bg-brand-dark disabled:opacity-60"
-          >
-            {busy ? 'جارٍ التنفيذ…' : mode === 'signin' ? 'دخول' : 'إنشاء الحساب'}
-          </button>
-        </form>
+            {error ? (
+              <p role="alert" className="rounded-ctl border border-err-line bg-err-soft px-3 py-2 text-[12.5px] leading-relaxed text-err">
+                {error}
+              </p>
+            ) : null}
+            {info ? (
+              <Notice tone="brand">{info}</Notice>
+            ) : null}
 
-        <p className="mt-3 text-[10.5px] leading-relaxed text-ink-soft">
-          بياناتك (الأسعار والخامات) محفوظة في متصفحك. يُستخدم الحساب لحساب التجربة المجانية والاشتراك فقط.
-        </p>
+            <Button type="submit" disabled={busy} icon={mode === 'signin' ? LogIn : UserPlus} className="w-full" size="lg">
+              {busy ? 'جارٍ التنفيذ…' : mode === 'signin' ? 'دخول' : 'إنشاء الحساب'}
+            </Button>
+          </form>
+
+          <p className="mt-3 text-[11px] leading-relaxed text-ink-soft">
+            بياناتك (الأسعار والخامات) محفوظة في متصفحك. يُستخدم الحساب لحساب التجربة المجانية والاشتراك فقط.
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Eraser, FlaskConical, X } from 'lucide-react';
+import { Eraser, FlaskConical, Save, X } from 'lucide-react';
+import { Button, Notice } from './ui.jsx';
 import { LAB_LIMITS, validateLabPatch } from '../engine/solveRation.js';
 
 const FIELDS = [
@@ -70,83 +71,85 @@ export default function LabModal({ ingredient, values, onClose, onSave }) {
   };
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`تحليل معمل — ${ingredient.name}`}>
-      <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-line bg-card p-4 shadow-xl sm:max-w-lg sm:rounded-2xl sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="flex items-center gap-1.5 text-[15px] font-bold">
-              <FlaskConical size={16} strokeWidth={1.6} aria-hidden="true" />
-              تحليل معمل — {ingredient.name}
-            </h3>
-            <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
-              اترك الخانة فارغة لاستخدام القيمة المرجعية. ما تكتبه هنا يحل محل المرجعي في الحساب (قاعدة المادة الجافة الفعلية).
-            </p>
+    <div
+      className="no-print fixed inset-0 z-50 flex items-end justify-center bg-forest-deep/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`تحليل معمل — ${ingredient.name}`}
+    >
+      <div className="animate-rise max-h-[92vh] w-full overflow-y-auto rounded-t-card border border-line bg-surface shadow-lift sm:max-w-2xl sm:rounded-card">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line-soft bg-surface/95 px-4 py-3.5 backdrop-blur sm:px-5">
+          <div className="flex items-start gap-2.5">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-agri-soft text-forest ring-1 ring-inset ring-agri-line">
+              <FlaskConical size={17} strokeWidth={1.9} aria-hidden="true" />
+            </span>
+            <div>
+              <h3 className="text-[16px] font-bold text-ink">تحليل معمل — {ingredient.name}</h3>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-ink-soft">
+                اترك الخانة فارغة لاستخدام القيمة المرجعية. ما تكتبه هنا يحل محل المرجعي في الحساب (قاعدة المادة الجافة الفعلية).
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs text-ink-soft hover:bg-line-soft"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink-soft transition-colors hover:bg-muted"
             aria-label="إغلاق"
           >
-            <X size={13} strokeWidth={1.6} aria-hidden="true" />
-            إغلاق
+            <X size={16} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {FIELDS.map(([k, label]) => (
-            <label key={k} className="block">
-              <span className="mb-1 block text-[11.5px] font-semibold text-ink-soft">
-                {label}{' '}
-                <span className="tnum font-normal">
-                  (المرجعي {ingredient[k]} · حدود الإدخال <span dir="ltr">{rangeHint(k)}</span>)
+        <div className="px-4 py-4 sm:px-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {FIELDS.map(([k, label]) => (
+              <label key={k} className="block">
+                <span className="mb-1 flex items-baseline justify-between gap-2">
+                  <span className="text-[12.5px] font-semibold text-ink">{label}</span>
+                  <span className="num text-[11px] font-normal text-ink-soft" dir="ltr">
+                    المرجعي {ingredient[k]} · {rangeHint(k)}
+                  </span>
                 </span>
-              </span>
-              <input
-                type="number"
-                inputMode="decimal"
-                step="0.01"
-                value={draft[k]}
-                onChange={(e) => setField(k, e.target.value)}
-                placeholder={String(ingredient[k])}
-                aria-invalid={errors.length > 0 ? 'true' : undefined}
-                className={`tnum w-full rounded-lg border bg-card px-2.5 py-2 text-[13px] outline-none focus:ring-2 focus:ring-brand/15 ${
-                  errors.length > 0 ? 'border-danger-line focus:border-danger' : 'border-line focus:border-brand'
-                }`}
-              />
-            </label>
-          ))}
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  value={draft[k]}
+                  onChange={(e) => setField(k, e.target.value)}
+                  placeholder={String(ingredient[k])}
+                  aria-invalid={errors.length > 0 ? 'true' : undefined}
+                  className="input num h-11 text-[14px] font-semibold"
+                />
+              </label>
+            ))}
+          </div>
+
+          {errors.length > 0 ? (
+            <div role="alert" className="mt-3">
+              <Notice tone="danger" title="هذه القيم غير منطقية ولن تُحفظ">
+                <ul className="list-disc ps-4">
+                  {errors.map((e) => (
+                    <li key={e}>{e}</li>
+                  ))}
+                </ul>
+              </Notice>
+            </div>
+          ) : null}
+
+          <p className="mt-3 rounded-ctl bg-muted px-3.5 py-2.5 text-[11.5px] leading-relaxed text-ink-soft">
+            القيم الغذائية كلها على أساس المادة الجافة. وإذا كان التحليل يعطي نسبة على الطازج فحوّلها: القيمة ÷ (DM% ÷ 100). المادة
+            الجافة يجب أن تكون أكبر من 0 وأقل من أو تساوي 100، وباقي العناصر غير سالبة (TDN يمكن أن يزيد عن 100 لأنه مكافئ طاقة). الحدود
+            بجانب كل خانة هي <strong>حدود إدخال تقنية</strong> للتحقق من منطق الأرقام، وليست توصيات تغذية.
+          </p>
         </div>
 
-        {errors.length > 0 ? (
-          <div role="alert" className="mt-3 rounded-lg border border-danger-line bg-danger-soft px-3 py-2 text-[11.5px] leading-relaxed text-danger">
-            <p className="mb-1 font-bold">هذه القيم غير منطقية ولن تُحفظ:</p>
-            <ul className="list-disc ps-4">
-              {errors.map((e) => (
-                <li key={e}>{e}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        <p className="mt-3 rounded-lg bg-line-soft px-3 py-2 text-[11px] leading-relaxed text-ink-soft">
-          القيم الغذائية كلها على أساس المادة الجافة. وإذا كان التحليل يعطي نسبة على الطازج فحوّلها: القيمة ÷ (DM% ÷ 100).
-          المادة الجافة يجب أن تكون أكبر من 0 وأقل من أو تساوي 100، وباقي العناصر غير سالبة (TDN يمكن أن يزيد عن 100 لأنه مكافئ طاقة).
-          الحدود بجانب كل خانة هي <strong>حدود إدخال تقنية</strong> للتحقق من منطق الأرقام، وليست توصيات تغذية.
-        </p>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={clearNow}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-[12.5px] font-semibold text-ink-soft hover:bg-line-soft"
-          >
-            <Eraser size={14} strokeWidth={1.6} aria-hidden="true" />
+        <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft bg-surface/95 px-4 py-3 backdrop-blur sm:px-5">
+          <Button variant="secondary" icon={Eraser} onClick={clearNow}>
             مسح التحليل (استخدام المرجعي) — يُطبّق فوراً
-          </button>
-          <button type="button" onClick={save} className="rounded-lg bg-brand px-4 py-2 text-[12.5px] font-bold text-white hover:bg-brand-dark">
+          </Button>
+          <Button icon={Save} onClick={save}>
             حفظ التحليل
-          </button>
+          </Button>
         </div>
       </div>
     </div>

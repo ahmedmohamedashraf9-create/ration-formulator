@@ -8,7 +8,7 @@ export default function AccountChip({ onOpenAuth, onOpenPaywall }) {
 
   if (!isSupabaseConfigured) {
     return (
-      <Badge tone="amber" className="whitespace-nowrap">
+      <Badge tone="warn" className="whitespace-nowrap">
         نسخة تجريبية مفتوحة (بدون Supabase)
       </Badge>
     );
@@ -19,9 +19,9 @@ export default function AccountChip({ onOpenAuth, onOpenPaywall }) {
       <button
         type="button"
         onClick={onOpenAuth}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-gold px-3 py-1.5 text-[12px] font-bold text-[#1e2a22] transition hover:brightness-105"
+        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-ctl border border-forest bg-forest px-3.5 text-[12.5px] font-bold text-white shadow-soft transition-colors hover:bg-forest-deep"
       >
-        <UserRound size={14} strokeWidth={1.6} aria-hidden="true" />
+        <UserRound size={15} strokeWidth={1.9} aria-hidden="true" />
         تسجيل الدخول
       </button>
     );
@@ -43,14 +43,14 @@ export default function AccountChip({ onOpenAuth, onOpenPaywall }) {
 
   return (
     <div className="flex items-center gap-1.5">
-      <span className="hidden max-w-[150px] truncate text-[11px] text-white/70 sm:inline" dir="ltr" title={user.email}>
+      <span className="hidden max-w-[150px] truncate text-[11.5px] text-ink-soft sm:inline" dir="ltr" title={user.email}>
         {user.email}
       </span>
       {subscribed ? (
         <Badge tone="brand">مشترك</Badge>
       ) : (
         <button type="button" onClick={onOpenPaywall} className="cursor-pointer" title={chipTitle}>
-          <Badge tone={exhausted ? 'danger' : optimistic || failed ? 'amber' : 'neutral'}>
+          <Badge tone={exhausted ? 'danger' : optimistic || failed ? 'warn' : 'neutral'}>
             {`تجربة ${profile.trial_used}/${profile.trial_limit}${optimistic ? '*' : ''}${exhausted ? ' · انتهت' : ''}`}
           </Badge>
         </button>
@@ -58,9 +58,10 @@ export default function AccountChip({ onOpenAuth, onOpenPaywall }) {
       <button
         type="button"
         onClick={signOut}
-        className="inline-flex items-center gap-1 rounded-lg border border-white/25 px-2 py-1 text-[11px] font-semibold text-white/85 hover:bg-white/10"
+        aria-label="تسجيل الخروج"
+        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-line px-2 text-[11.5px] font-semibold text-ink-soft transition-colors hover:bg-muted hover:text-ink"
       >
-        <LogOut size={13} strokeWidth={1.6} aria-hidden="true" />
+        <LogOut size={13} strokeWidth={1.9} aria-hidden="true" />
         خروج
       </button>
     </div>
