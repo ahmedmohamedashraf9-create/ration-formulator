@@ -19,6 +19,7 @@ import ResultView from './components/ResultView.jsx';
 import ReferencesView from './components/ReferencesView.jsx';
 import ConsultView from './components/ConsultView.jsx';
 import SavedRationsView from './components/SavedRationsView.jsx';
+import InstallPrompt from './components/InstallPrompt.jsx';
 import { loadReportMeta, saveReportMeta, clearReportMeta, EMPTY_META, GOVERNORATES } from './lib/reportMeta.js';
 import { createRation, countRations, SAVED_LIMIT, RationsUnavailable } from './lib/savedRations.js';
 import {
@@ -802,6 +803,8 @@ function Shell() {
           </div>
         </div>
       ) : null}
+
+      <InstallPrompt />
 
       {/* ══ التذييل ═══════════════════════════════════════════════════ */}
       <footer className="no-print border-t border-line bg-surface">
