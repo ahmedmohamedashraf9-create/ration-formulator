@@ -18,6 +18,7 @@ import LabModal from './components/LabModal.jsx';
 import ResultView from './components/ResultView.jsx';
 import ReferencesView from './components/ReferencesView.jsx';
 import ConsultView from './components/ConsultView.jsx';
+import RadarCalendarView from './components/RadarCalendarView.jsx';
 import SavedRationsView from './components/SavedRationsView.jsx';
 import InstallPrompt from './components/InstallPrompt.jsx';
 import { loadReportMeta, saveReportMeta, clearReportMeta, EMPTY_META, GOVERNORATES } from './lib/reportMeta.js';
@@ -31,6 +32,7 @@ import {
   CircleSlash,
   FlaskConical,
   Layers,
+  Radar,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -53,7 +55,7 @@ export default function App() {
 
 function Shell() {
   const { user, profile, ready, requestCalculation } = useAuth();
-  const [tab, setTab] = useState('calc'); // calc | consult | saved | refs
+  const [tab, setTab] = useState('calc'); // calc | consult | radar | saved | refs
   const [reportMeta, setReportMetaState] = useState(() => loadReportMeta());
   const [savedReload, setSavedReload] = useState(0);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -426,7 +428,7 @@ function Shell() {
         if (key === 'calc') setView('form');
       }}
       aria-current={tab === key ? 'page' : undefined}
-      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[9px] px-3.5 text-[13px] font-bold transition-colors ${
+      className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-[9px] px-3.5 text-[13px] font-bold transition-colors ${
         tab === key ? 'bg-forest text-white shadow-soft' : 'text-ink-soft hover:bg-surface hover:text-forest'
       }`}
     >
@@ -454,11 +456,12 @@ function Shell() {
             </div>
 
             <nav
-              className="order-3 flex w-full items-center gap-1 rounded-ctl border border-line bg-muted p-1 sm:order-2 sm:ms-4 sm:w-auto"
+              className="order-3 flex w-full items-center gap-1 overflow-x-auto rounded-ctl border border-line bg-muted p-1 sm:order-2 sm:ms-4 sm:w-auto"
               aria-label="أقسام التطبيق"
             >
               {navBtn('calc', 'الحاسبة', Calculator)}
               {navBtn('consult', 'الاستشارات', Stethoscope)}
+              {navBtn('radar', 'الرادار والتقويم الوقائي', Radar)}
               {navBtn('saved', 'خلطاتي', BookmarkCheck)}
               {navBtn('refs', 'المراجع والشفافية', BookOpen)}
             </nav>
@@ -495,6 +498,8 @@ function Shell() {
           />
         ) : tab === 'consult' ? (
           <ConsultView />
+        ) : tab === 'radar' ? (
+          <RadarCalendarView />
         ) : tab === 'refs' ? (
           <ReferencesView sources={sources} engineRules={engineRules} ingredientCount={ingredients.length} />
         ) : view === 'result' && result ? (
