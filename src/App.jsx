@@ -18,8 +18,12 @@ import LabModal from './components/LabModal.jsx';
 import ResultView from './components/ResultView.jsx';
 import ReferencesView from './components/ReferencesView.jsx';
 import ConsultView from './components/ConsultView.jsx';
+import SavedRationsView from './components/SavedRationsView.jsx';
+import { loadReportMeta, saveReportMeta, clearReportMeta, EMPTY_META, GOVERNORATES } from './lib/reportMeta.js';
+import { createRation, countRations, SAVED_LIMIT, RationsUnavailable } from './lib/savedRations.js';
 import {
   Beaker,
+  BookmarkCheck,
   BookOpen,
   Calculator,
   CheckCheck,
@@ -48,7 +52,14 @@ export default function App() {
 
 function Shell() {
   const { user, profile, ready, requestCalculation } = useAuth();
-  const [tab, setTab] = useState('calc'); // calc | consult | refs
+  const [tab, setTab] = useState('calc'); // calc | consult | saved | refs
+  const [reportMeta, setReportMetaState] = useState(() => loadReportMeta());
+  const [savedReload, setSavedReload] = useState(0);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [saveName, setSaveName] = useState('');
+  const [saveGov, setSaveGov] = useState('');
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [saveMsg, setSaveMsg] = useState(null);
   const [view, setView] = useState('form'); // form | result
   const [category, setCategory] = useState(() => load('category', requirements[0].category));
   const [enabled, setEnabled] = useState(() => load('enabled', defaultEnabled));
@@ -108,6 +119,113 @@ function Shell() {
   }, [ready, ownerKey, loadedOwner]);
 
   useEffect(() => save('category', category), [category]);
+
+  // ── بيانات ترويسة التقرير: تُحفظ على الجهاز فقط ──
+  const setReportMeta = (next) => {
+    const clean = { farm: next?.farm ?? farmName ?? '', vet: next?.vet ?? '', gov: next?.gov ?? '' };
+    setReportMetaState(clean);
+    saveReportMeta(clean);
+  };
+  useEffect(() => {
+    saveReportMeta({ farm: farmName, vet: reportMeta.vet, gov: reportMeta.gov });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [farmName]);
+  const onClearReportMeta = () => {
+    clearReportMeta();
+    setReportMetaState({ ...EMPTY_META });
+    setFarmName('');
+  };
+
+  // ── حفظ الخلطة الحالية في حساب المستخدم ──
+  const buildRationPayload = (name, governorate) => ({
+    name: name.trim(),
+    category_id: category,
+    governorate: governorate || null,
+    ingredient_prices: priceNumbers,
+    enabled_ingredients: enabledIds,
+    settings: {
+      lab,
+      doses,
+      bicarb,
+      addons,
+      currentCost,
+      herdSize,
+      milkLiters,
+      farmName,
+    },
+    summary: {
+      cost_per_head_day: result ? Number(result.cost_per_head_day ?? result.total_cost ?? 0) || null : null,
+      saving_per_day: comparison?.ok ? Number(comparison.saving_per_day ?? comparison.saving ?? 0) || null : null,
+      as_fed_total_kg: result ? Number(result.as_fed_total_kg ?? 0) || null : null,
+      dm_pct: result ? Number(result.ration_dm_pct ?? 0) || null : null,
+    },
+  });
+
+  const openSaveModal = () => {
+    if (!user) {
+      setAuthReason('سجّل الدخول أولاً لتتمكن من حفظ الخلطة في حسابك.');
+      setAuthOpen(true);
+      return;
+    }
+    setSaveMsg(null);
+    setSaveName(farmName ? `خلطة ${category} — ${farmName}`.slice(0, 80) : `خلطة ${category}`);
+    setSaveGov(reportMeta.gov || '');
+    setSaveOpen(true);
+  };
+
+  const doSaveRation = async () => {
+    const name = saveName.trim();
+    if (name.length < 1) {
+      setSaveMsg('اكتب اسماً للخلطة أولاً.');
+      return;
+    }
+    setSaveBusy(true);
+    setSaveMsg(null);
+    try {
+      const total = await countRations();
+      if (total >= SAVED_LIMIT) {
+        setSaveMsg(`وصلت إلى الحد الأقصى ${SAVED_LIMIT} خلطة. احذف خلطة قديمة من «خلطاتي المحفوظة» ثم أعد المحاولة.`);
+        return;
+      }
+      await createRation(buildRationPayload(name, saveGov));
+      setSaveOpen(false);
+      setSavedReload((n) => n + 1);
+      setSaveMsg(null);
+    } catch (err) {
+      if (err instanceof RationsUnavailable) {
+        setSaveMsg('ميزة حفظ الخلطات قيد التفعيل حالياً. سيتم تفعيلها بعد تجهيز الجدول على الخادم.');
+      } else if (String(err?.message) === 'unauthenticated') {
+        setSaveMsg('سجّل الدخول أولاً لحفظ الخلطة.');
+      } else {
+        setSaveMsg('تعذّر حفظ الخلطة الآن، حاول مرة أخرى.');
+      }
+    } finally {
+      setSaveBusy(false);
+    }
+  };
+
+  // ── فتح خلطة محفوظة وتحميلها في الحاسبة ──
+  const applyRation = (row) => {
+    if (!row) return;
+    if (row.category_id) setCategory(row.category_id);
+    setPrices(row.ingredient_prices && typeof row.ingredient_prices === 'object' ? row.ingredient_prices : {});
+    if (Array.isArray(row.enabled_ingredients) && row.enabled_ingredients.length) {
+      setEnabled(Object.fromEntries(ingredients.map((i) => [i.id, row.enabled_ingredients.includes(i.id)])));
+    }
+    const st = row.settings || {};
+    setLab(st.lab && typeof st.lab === 'object' ? st.lab : {});
+    if (st.doses) setDoses(st.doses);
+    if (typeof st.bicarb === 'boolean') setBicarb(st.bicarb);
+    if (st.addons) setAddons(st.addons);
+    if (st.currentCost !== undefined) setCurrentCost(st.currentCost);
+    if (st.herdSize !== undefined) setHerdSize(st.herdSize);
+    if (st.milkLiters !== undefined) setMilkLiters(st.milkLiters);
+    if (st.farmName) setFarmName(st.farmName);
+    if (row.governorate) setReportMeta({ ...reportMeta, gov: row.governorate });
+    setTab('calc');
+    setView('form');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   useEffect(() => save('enabled', enabled), [enabled]);
   useEffect(() => save('prices', prices), [prices]);
   useEffect(() => save('lab', lab), [lab]);
@@ -330,6 +448,7 @@ function Shell() {
             >
               {navBtn('calc', 'الحاسبة', Calculator)}
               {navBtn('consult', 'الاستشارات', Stethoscope)}
+              {navBtn('saved', 'خلطاتي', BookmarkCheck)}
               {navBtn('refs', 'المراجع والشفافية', BookOpen)}
             </nav>
 
@@ -354,7 +473,16 @@ function Shell() {
           </div>
         ) : null}
 
-        {tab === 'consult' ? (
+        {tab === 'saved' ? (
+          <SavedRationsView
+            reloadKey={savedReload}
+            onOpen={applyRation}
+            onLogin={() => {
+              setAuthReason('سجّل الدخول لحفظ خلطاتك والرجوع إليها في أي وقت.');
+              setAuthOpen(true);
+            }}
+          />
+        ) : tab === 'consult' ? (
           <ConsultView />
         ) : tab === 'refs' ? (
           <ReferencesView sources={sources} engineRules={engineRules} ingredientCount={ingredients.length} />
@@ -382,6 +510,10 @@ function Shell() {
               setTab('consult');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onSaveRation={openSaveModal}
+            reportMeta={{ ...reportMeta, governorates: GOVERNORATES }}
+            setReportMeta={setReportMeta}
+            onClearReportMeta={onClearReportMeta}
           />
         ) : (
           <div className="animate-rise space-y-4">
@@ -710,6 +842,48 @@ function Shell() {
       </footer>
 
       {authOpen ? <AuthModal onClose={() => setAuthOpen(false)} reason={authReason} /> : null}
+
+      {saveOpen ? (
+        <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-forest-deep/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="حفظ الخلطة">
+          <div className="animate-rise w-full max-w-md rounded-t-card border border-line bg-surface p-4 shadow-lift sm:rounded-card sm:p-5">
+            <h3 className="font-display text-[17px] font-extrabold text-forest">حفظ الخلطة</h3>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-ink-soft">
+              تُحفظ الفئة والأسعار والخامات المفعلة والإعدادات، ويمكنك فتحها وتعديلها لاحقاً.
+            </p>
+            <label className="mt-3 block">
+              <span className="mb-1 block text-[12px] font-semibold text-ink">اسم الخلطة (إجباري)</span>
+              <input
+                type="text"
+                value={saveName}
+                maxLength={80}
+                onChange={(e) => setSaveName(e.target.value)}
+                className="input h-11 w-full text-[13.5px]"
+                placeholder="مثال: خلطة حلاب 25 لتر — أغسطس"
+              />
+            </label>
+            <label className="mt-2.5 block">
+              <span className="mb-1 block text-[12px] font-semibold text-ink">المحافظة (اختياري)</span>
+              <select value={saveGov} onChange={(e) => setSaveGov(e.target.value)} className="input h-11 w-full text-[13.5px]">
+                <option value="">بدون تحديد</option>
+                {GOVERNORATES.map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+            </label>
+            {saveMsg ? (
+              <p className="mt-2.5 rounded-ctl border border-warn-line bg-warn-soft px-3 py-2 text-[12px] leading-relaxed text-warn-ink">{saveMsg}</p>
+            ) : null}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button onClick={doSaveRation} disabled={saveBusy}>
+                {saveBusy ? 'جارٍ الحفظ…' : 'حفظ'}
+              </Button>
+              <Button variant="secondary" onClick={() => setSaveOpen(false)}>
+                إلغاء
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {paywallOpen ? <PaywallModal onClose={() => setPaywallOpen(false)} trialLimit={profile.trial_limit} /> : null}
 

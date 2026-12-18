@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import {
   ArrowRight,
   BadgeCheck,
   Check,
+  ChevronDown,
   CircleAlert,
   Coins,
   History,
@@ -10,7 +12,9 @@ import {
   Milk,
   Printer,
   Scale,
+  Share2,
   ShoppingBasket,
+  BookmarkPlus,
   Sparkles,
   Stethoscope,
   TriangleAlert,
@@ -89,6 +93,10 @@ export default function ResultView({
   onBack,
   onPrint,
   onConsult,
+  onSaveRation,
+  reportMeta,
+  setReportMeta,
+  onClearReportMeta,
 }) {
   const req = result.requirements;
   const ok = result.ok;
@@ -137,6 +145,39 @@ export default function ResultView({
   // اقتراح إنتاج اللبن من اسم الفئة (حلاب ٢٥ لتر → 25)
   const milkHint = (String(result.category || '').match(/(\d+)\s*لتر/) || [])[1] || '';
 
+  const [metaOpen, setMetaOpen] = useState(false);
+
+  // ── ملخص الخلطة للمشاركة عبر واتساب (بدون رقم محدد) ──
+  const shareSummary = () => {
+    const asFedTotal = result.as_fed_total_kg + addOns.grams_total / 1000;
+    const lines = ['ملخص العليقة — علفة رابح', `الفئة: ${result.category}`];
+    const meta = reportMeta || {};
+    if (meta.farm?.trim()) lines.push(`المزرعة / العميل: ${meta.farm.trim()}`);
+    if (meta.vet?.trim()) lines.push(`الطبيب البيطري / المشرف: ${meta.vet.trim()}`);
+    if (meta.gov?.trim()) lines.push(`المحافظة: ${meta.gov.trim()}`);
+    lines.push('');
+    lines.push(`التكلفة اليومية: ${n2(totalCost)} ج.م/رأس/يوم`);
+    lines.push(`الكمية الطازجة: ${n2(asFedTotal)} كجم/رأس/يوم`);
+    lines.push(`نسبة المادة الجافة: ${n1(result.ration_dm_pct)}%`);
+    if (tradOk && tradSaving !== null) {
+      const pctTxt = tradPct !== null ? ` (${pct(Math.abs(tradPct))})` : '';
+      lines.push(`الوفر مقابل الخلطة التقليدية: ${n2(Math.abs(tradSaving))} ج.م/يوم · ${n2(Math.abs(tradMonthly))} ج.م/شهر${pctTxt}`);
+    }
+    const used = (result.ingredients || [])
+      .filter((l) => Number(l.as_fed_kg) > 0)
+      .sort((a, b) => b.as_fed_kg - a.as_fed_kg)
+      .slice(0, 10);
+    if (used.length) {
+      lines.push('');
+      lines.push('أهم الخامات (كجم/رأس/يوم):');
+      for (const l of used) lines.push(`• ${l.name}: ${n2(l.as_fed_kg)}`);
+    }
+    lines.push('');
+    lines.push('حُسبت عبر علفة رابح: https://ration-formulator.vercel.app');
+    const url = `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
   return (
     <div className="print-page animate-rise">
       {/* ══ أدوات الشاشة ══ */}
@@ -154,20 +195,81 @@ export default function ResultView({
           </div>
         </div>
 
-        <label className="block w-full sm:w-64">
-          <span className="mb-1 block text-[11.5px] font-medium text-ink-soft">اسم المزرعة / الطبيب (اختياري، يظهر في التقرير)</span>
-          <input
-            type="text"
-            value={farmName}
-            onChange={(e) => setFarmName(e.target.value)}
-            placeholder="مثال: مزرعة النيل — د. أحمد"
-            className="input h-11 text-[13.5px]"
-          />
-        </label>
+        <div className="no-print flex flex-wrap items-center gap-2">
+          <Button variant="secondary" icon={Share2} onClick={shareSummary} className="shrink-0">
+            مشاركة الملخص
+          </Button>
+          {onSaveRation ? (
+            <Button variant="soft" icon={BookmarkPlus} onClick={onSaveRation} className="shrink-0">
+              حفظ الخلطة
+            </Button>
+          ) : null}
+          <Button icon={Printer} onClick={onPrint} className="shrink-0">
+            طباعة / حفظ PDF
+          </Button>
+        </div>
+      </div>
 
-        <Button icon={Printer} onClick={onPrint} className="shrink-0">
-          طباعة / حفظ PDF
-        </Button>
+      {/* ══ بيانات ترويسة التقرير (اختياري) ══ */}
+      <div className="no-print mb-4 rounded-ctl border border-line bg-surface">
+        <button
+          type="button"
+          onClick={() => setMetaOpen((v) => !v)}
+          aria-expanded={metaOpen}
+          className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-start"
+        >
+          <span className="text-[12.5px] font-bold text-forest">بيانات ترويسة التقرير (اختياري)</span>
+          <ChevronDown
+            size={16}
+            strokeWidth={2}
+            aria-hidden="true"
+            className={`shrink-0 text-ink-soft transition-transform ${metaOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+        {metaOpen ? (
+          <div className="grid gap-2.5 border-t border-line-soft px-3.5 py-3 sm:grid-cols-3">
+            <label className="block">
+              <span className="mb-1 block text-[11.5px] font-medium text-ink-soft">اسم المزرعة أو العميل</span>
+              <input
+                type="text"
+                value={farmName}
+                onChange={(e) => setFarmName(e.target.value)}
+                placeholder="مثال: مزرعة النيل"
+                className="input h-10 w-full text-[13px]"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[11.5px] font-medium text-ink-soft">الطبيب البيطري / المشرف</span>
+              <input
+                type="text"
+                value={reportMeta?.vet ?? ''}
+                onChange={(e) => setReportMeta?.({ ...reportMeta, vet: e.target.value })}
+                placeholder="مثال: د. أحمد سمير"
+                className="input h-10 w-full text-[13px]"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[11.5px] font-medium text-ink-soft">المحافظة (اختياري)</span>
+              <select
+                value={reportMeta?.gov ?? ''}
+                onChange={(e) => setReportMeta?.({ ...reportMeta, gov: e.target.value })}
+                className="input h-10 w-full text-[13px]"
+              >
+                <option value="">بدون تحديد</option>
+                {(reportMeta?.governorates || []).map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="sm:col-span-3">
+              <Button variant="secondary" size="sm" onClick={onClearReportMeta}>
+                مسح بيانات الترويسة
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {savedAt ? (
@@ -196,7 +298,9 @@ export default function ResultView({
               <p className="mt-1 text-[11pt]">
                 تقرير تركيبة — الفئة: <strong>{result.category}</strong> · المادة الجافة المأكولة: {req.dmi_kg_day} كجم/يوم
               </p>
-              <p className="text-[11pt]">{farmName ? `المزرعة / الطبيب: ${farmName}` : ''}</p>
+              {farmName?.trim() ? <p className="text-[11pt]">المزرعة / العميل: {farmName.trim()}</p> : null}
+              {reportMeta?.vet?.trim() ? <p className="text-[11pt]">الطبيب البيطري / المشرف: {reportMeta.vet.trim()}</p> : null}
+              {reportMeta?.gov?.trim() ? <p className="text-[11pt]">المحافظة: {reportMeta.gov.trim()}</p> : null}
             </div>
           </div>
           <div className="shrink-0 text-left text-[10pt]">
@@ -216,6 +320,9 @@ export default function ResultView({
             {hasLiters ? `تكلفة لتر اللبن: ${n2(costPerLiter)} ج.م على إنتاج ${n0(liters)} لتر/يوم.` : ''}
           </p>
         ) : null}
+        <p className="mt-1.5 border-t border-black/15 pt-1 text-[9.5pt] text-black/70">
+          تم الحساب عبر منصة علفة رابح — الإشراف العلمي للمنصة: د. سماح رابح
+        </p>
       </div>
 
       {!ok ? (
