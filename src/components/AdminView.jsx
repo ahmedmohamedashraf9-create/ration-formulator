@@ -13,12 +13,14 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  ShieldOff,
   Trash2,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
 import { Badge, Button, Card, Field, Notice, SectionHeading, Stat } from './ui.jsx';
+import { useAuth } from '../lib/auth.jsx';
 import { GOVERNORATES } from '../lib/reportMeta.js';
 import {
   ANNOUNCEMENT_TYPES,
@@ -28,11 +30,13 @@ import {
   REPORT_STATUSES,
   adminActivate,
   adminAuditLog,
+  adminIsSuper,
   adminModerate,
   adminOverview,
   adminPriceInsights,
   adminProfiles,
   adminReports,
+  adminSetAdmin,
   adminSetVet,
   adminUpdateAnnouncement,
   adminUpdateNote,
@@ -270,6 +274,18 @@ function UsersTab() {
   const [error, setError] = useState(null);
   const [msg, setMsg] = useState(null);
   const [notes, setNotes] = useState({});
+  const { user } = useAuth();
+  const [canToggleAdmin, setCanToggleAdmin] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    adminIsSuper().then((res) => {
+      if (alive) setCanToggleAdmin(res.data === true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -307,6 +323,20 @@ function UsersTab() {
       setMsg({ tone: 'brand', text: row.is_verified_vet ? 'تم إلغاء توثيق الطبيب.' : 'تم توثيق الطبيب.' });
       load();
     }
+  };
+
+  const toggleAdmin = async (row) => {
+    setMsg(null);
+    const res = await adminSetAdmin(row.id, !row.is_admin);
+    if (res.error) {
+      setMsg({ tone: 'danger', text: res.error });
+      return;
+    }
+    setMsg({
+      tone: 'brand',
+      text: row.is_admin ? 'تم سحب صلاحية الإدارة من الحساب.' : 'تم منح صلاحية الإدارة للحساب.',
+    });
+    load();
   };
 
   const saveNote = async (row) => {
@@ -441,6 +471,20 @@ function UsersTab() {
                 <Button variant="gold" size="sm" icon={BadgeCheck} onClick={() => toggleVet(r)}>
                   {r.is_verified_vet ? 'إلغاء التوثيق' : 'توثيق كطبيب'}
                 </Button>
+                {canToggleAdmin && r.id !== user?.id ? (
+                  r.is_admin ? (
+                    <ConfirmButton
+                      label="إزالة أدمن"
+                      confirmLabel="تأكيد الإزالة؟"
+                      icon={ShieldOff}
+                      onConfirm={() => toggleAdmin(r)}
+                    />
+                  ) : (
+                    <Button variant="secondary" size="sm" icon={ShieldCheck} onClick={() => toggleAdmin(r)}>
+                      ترقية لأدمن
+                    </Button>
+                  )
+                ) : null}
                 {!r.is_admin && r.is_subscribed ? (
                   <ConfirmButton
                     label="إلغاء الاشتراك"

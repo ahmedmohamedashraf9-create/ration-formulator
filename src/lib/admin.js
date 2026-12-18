@@ -64,6 +64,8 @@ const arError = (error) => {
   if (/user_not_found/i.test(msg)) return 'المستخدم غير موجود.';
   if (/report_not_found/i.test(msg)) return 'البلاغ غير موجود.';
   if (/cannot_cancel_admin/i.test(msg)) return 'لا يمكن إلغاء اشتراك حساب إداري.';
+  if (/cannot_change_own_admin/i.test(msg)) return 'ما ينفعش تغيّر صلاحيتك بنفسك.';
+  if (/last_admin/i.test(msg)) return 'ما ينفعش تشيل آخر أدمن في النظام.';
   if (/invalid_(plan|action)/i.test(msg)) return 'العملية غير مدعومة.';
   if (/note_too_long/i.test(msg)) return 'الملاحظة أطول من 300 حرف.';
   if (/does not exist|could not find the function|schema cache/i.test(msg))
@@ -105,6 +107,9 @@ export const adminUpdateAnnouncement = (enabled, text, type, linkTab) =>
     p_link_tab: linkTab,
   });
 export const adminAuditLog = (limit = 50) => rpc('admin_list_audit_log', { p_limit: limit });
+export const adminIsSuper = () => rpc('admin_is_super');
+export const adminSetAdmin = (userId, isAdmin) =>
+  rpc('admin_set_admin', { p_user_id: userId, p_is_admin: isAdmin });
 
 /* ── إعلان الموقع: قراءة عامة لصف announcement فقط ────────────────────── */
 export async function fetchAnnouncement() {
