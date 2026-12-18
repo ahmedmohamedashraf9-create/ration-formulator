@@ -57,6 +57,13 @@ const PRICE_199 = 199;
 const PRICE_VET = 149;
 const PRICE_YEARLY = 1800;
 
+/* نص حالة الانتهاء: الحساب غير المشترك لا يعرض تاريخ انتهاء مستقبلي */
+function expiryLabel(r) {
+  const active = Boolean(r.is_subscribed) && Boolean(r.plan);
+  if (!active) return 'غير مشترك';
+  return r.expires_at ? `ينتهي ${fmtDate(r.expires_at)}` : 'بدون تاريخ انتهاء';
+}
+
 /* زر بتأكيد داخل الواجهة (ضغطتان) */
 function ConfirmButton({ label, confirmLabel = 'تأكيد؟', onConfirm, variant = 'danger', size = 'sm', icon: Icon, disabled }) {
   const [armed, setArmed] = useState(false);
@@ -394,7 +401,7 @@ function UsersTab() {
                   <p className="mt-0.5 text-[11.5px] text-ink-soft">
                     {PLAN_LABELS[r.plan] || 'بدون خطة'}
                     {' · '}
-                    {r.expires_at ? `ينتهي ${fmtDate(r.expires_at)}` : 'بدون تاريخ انتهاء'}
+                    {expiryLabel(r)}
                     {' · '}
                     <bdi dir="ltr">{Number(r.saved_rations_count) || 0}</bdi> خلطة
                     {' · '}سجّل {fmtDate(r.created_at)}
