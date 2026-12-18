@@ -442,13 +442,13 @@ const CAPS = {
   'حلاب 25 لتر': { ddgs: 12, rice: 8, cotton: 12 },
   'حلاب 35 لتر': { ddgs: 12, rice: 8, cotton: 12 },
   'جاموس حلاب': { ddgs: 12, rice: 8, cotton: 12 },
-  'جاف (أكثر من 3 أسابيع)': { ddgs: 8, rice: 10, cotton: 15 },
-  'انتظار ولادة': { ddgs: 8, rice: 5, cotton: 15 },
-  'عجلات إحلال': { ddgs: 15, rice: 10, cotton: 15 },
+  'جاف (أكثر من 3 أسابيع)': { ddgs: 8, rice: 5, cotton: 8 },
+  'انتظار ولادة': { ddgs: 8, rice: 5, cotton: 8 },
+  'عجلات إحلال': { ddgs: 12, rice: 10, cotton: 12 },
   'تسمين بداية 150-250': { ddgs: 12, rice: 5, cotton: 8 },
   'تسمين نمو 250-350': { ddgs: 12, rice: 10, cotton: 15 },
   'تسمين تشطيب +350': { ddgs: 12, rice: 10, cotton: 12 },
-  'تسمين عجول جاموس': { ddgs: 12, rice: 10, cotton: 15 },
+  'تسمين عجول جاموس': { ddgs: 12, rice: 10, cotton: 8 },
 };
 const capBad = [];
 const capDataBad = [];
