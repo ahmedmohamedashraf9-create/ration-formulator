@@ -242,6 +242,7 @@ security definer
 set search_path = public
 stable
 as $$
+#variable_conflict use_column
 declare
   me public.profiles;
   s text := lower(coalesce(p_search, ''));
@@ -442,6 +443,7 @@ security definer
 set search_path = public
 stable
 as $$
+#variable_conflict use_column
 declare
   me public.profiles;
 begin
@@ -526,7 +528,7 @@ begin
   return query
   select kv.key,
          count(*)::bigint as samples,
-         percentile_cont(0.5) within group (order by (kv.value)::numeric) as median_price,
+         (percentile_cont(0.5) within group (order by (kv.value)::numeric))::numeric as median_price,
          min((kv.value)::numeric) as min_price,
          max((kv.value)::numeric) as max_price
   from public.saved_rations r
@@ -594,6 +596,7 @@ security definer
 set search_path = public
 stable
 as $$
+#variable_conflict use_column
 declare
   me public.profiles;
 begin
