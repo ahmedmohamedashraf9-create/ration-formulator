@@ -153,7 +153,11 @@ export async function submitOutbreakReport(userId, input) {
   if (!userId) return { error: 'سجّل الدخول أولاً.' };
 
   const suspected = input.statusType === 'suspected_outbreak';
-  const hasZone = Number.isFinite(Number(input.zoneLat)) && Number.isFinite(Number(input.zoneLng));
+  const hasZone =
+    input.zoneLat != null &&
+    input.zoneLng != null &&
+    Number.isFinite(Number(input.zoneLat)) &&
+    Number.isFinite(Number(input.zoneLng));
 
   const payload = {
     reporter_id: userId,
