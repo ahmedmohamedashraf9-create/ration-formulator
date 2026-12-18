@@ -19,6 +19,9 @@ import ResultView from './components/ResultView.jsx';
 import ReferencesView from './components/ReferencesView.jsx';
 import ConsultView from './components/ConsultView.jsx';
 import RadarCalendarView from './components/RadarCalendarView.jsx';
+import AdminView from './components/AdminView.jsx';
+import AnnouncementBanner from './components/AnnouncementBanner.jsx';
+import { fetchIsAdmin } from './lib/admin.js';
 import SavedRationsView from './components/SavedRationsView.jsx';
 import InstallPrompt from './components/InstallPrompt.jsx';
 import { loadReportMeta, saveReportMeta, clearReportMeta, EMPTY_META, GOVERNORATES } from './lib/reportMeta.js';
@@ -55,7 +58,7 @@ export default function App() {
 
 function Shell() {
   const { user, profile, ready, requestCalculation } = useAuth();
-  const [tab, setTab] = useState('calc'); // calc | consult | radar | saved | refs
+  const [tab, setTab] = useState('calc'); // calc | consult | radar | saved | refs | admin
   const [reportMeta, setReportMetaState] = useState(() => loadReportMeta());
   const [savedReload, setSavedReload] = useState(0);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -94,6 +97,7 @@ function Shell() {
   // (ready = false) لا تُعرض أي نتيجة محفوظة.
   const ownerKey = !isSupabaseConfigured ? 'local' : user?.id ? `u-${user.id}` : null;
   const [loadedOwner, setLoadedOwner] = useState(undefined);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     if (!ready) return;
@@ -120,6 +124,23 @@ function Shell() {
       setView('result');
     }
   }, [ready, ownerKey, loadedOwner]);
+
+  // صلاحية الإدارة تُقرأ من قاعدة البيانات (صف الحساب نفسه)، والتبويب لا يظهر بدونها.
+  useEffect(() => {
+    let alive = true;
+    if (!ready || !user) {
+      setIsAdmin(false);
+      return () => {
+        alive = false;
+      };
+    }
+    fetchIsAdmin(user.id).then((ok) => {
+      if (alive) setIsAdmin(ok);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [ready, user]);
 
   useEffect(() => save('category', category), [category]);
 
@@ -439,6 +460,13 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
+      <AnnouncementBanner
+        onNavigate={(key) => {
+          setTab(key);
+          if (key === 'calc') setView('form');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
       {/* ══ الترويسة ══════════════════════════════════════════════════ */}
       <header className="no-print sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -462,6 +490,7 @@ function Shell() {
               {navBtn('calc', 'الحاسبة', Calculator)}
               {navBtn('consult', 'الاستشارات', Stethoscope)}
               {navBtn('radar', 'الرادار والتقويم الوقائي', Radar)}
+              {isAdmin ? navBtn('admin', 'الإدارة', ShieldCheck) : null}
               {navBtn('saved', 'خلطاتي', BookmarkCheck)}
               {navBtn('refs', 'المراجع والشفافية', BookOpen)}
             </nav>
@@ -500,6 +529,8 @@ function Shell() {
           <ConsultView />
         ) : tab === 'radar' ? (
           <RadarCalendarView />
+        ) : tab === 'admin' && isAdmin ? (
+          <AdminView />
         ) : tab === 'refs' ? (
           <ReferencesView sources={sources} engineRules={engineRules} ingredientCount={ingredients.length} />
         ) : view === 'result' && result ? (
