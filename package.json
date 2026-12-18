@@ -1,7 +1,7 @@
 {
   "name": "alfet-rabeh",
   "private": true,
-  "version": "2.5.0",
+  "version": "2.6.0",
   "type": "module",
   "description": "علفة رابح | Alfet Rabeh — محرك تركيب العليقة بأقل تكلفة (v2.3: إعادة تصميم الواجهة بالكامل — نظام تصميم جديد، خطوط Cairo وIBM Plex Sans Arabic وInter، وضع فاتح فاخر، جداول وخامات ونتائج معاد تصميمها، بدون أي تغيير في الأرقام أو الحدود)",
   "scripts": {

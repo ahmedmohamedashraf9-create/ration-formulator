@@ -17,6 +17,7 @@ import IngredientsPanel from './components/IngredientsPanel.jsx';
 import LabModal from './components/LabModal.jsx';
 import ResultView from './components/ResultView.jsx';
 import ReferencesView from './components/ReferencesView.jsx';
+import ConsultView from './components/ConsultView.jsx';
 import {
   Beaker,
   BookOpen,
@@ -28,6 +29,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Sparkles,
+  Stethoscope,
   Target,
 } from 'lucide-react';
 
@@ -46,7 +48,7 @@ export default function App() {
 
 function Shell() {
   const { user, profile, ready, requestCalculation } = useAuth();
-  const [tab, setTab] = useState('calc'); // calc | refs
+  const [tab, setTab] = useState('calc'); // calc | consult | refs
   const [view, setView] = useState('form'); // form | result
   const [category, setCategory] = useState(() => load('category', requirements[0].category));
   const [enabled, setEnabled] = useState(() => load('enabled', defaultEnabled));
@@ -327,6 +329,7 @@ function Shell() {
               aria-label="أقسام التطبيق"
             >
               {navBtn('calc', 'الحاسبة', Calculator)}
+              {navBtn('consult', 'الاستشارات', Stethoscope)}
               {navBtn('refs', 'المراجع والشفافية', BookOpen)}
             </nav>
 
@@ -345,13 +348,15 @@ function Shell() {
 
       {/* ══ المحتوى ═══════════════════════════════════════════════════ */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-28 sm:px-6 sm:py-6 lg:pb-12">
-        {gateNotice && tab !== 'refs' ? (
+        {gateNotice && tab === 'calc' ? (
           <div className="mb-3">
             <Notice tone="danger">{gateNotice}</Notice>
           </div>
         ) : null}
 
-        {tab === 'refs' ? (
+        {tab === 'consult' ? (
+          <ConsultView />
+        ) : tab === 'refs' ? (
           <ReferencesView sources={sources} engineRules={engineRules} ingredientCount={ingredients.length} />
         ) : view === 'result' && result ? (
           <ResultView
@@ -373,6 +378,10 @@ function Shell() {
             onClearSaved={clearSavedResult}
             onBack={() => setView('form')}
             onPrint={() => window.print()}
+            onConsult={() => {
+              setTab('consult');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         ) : (
           <div className="animate-rise space-y-4">

@@ -12,6 +12,7 @@ import {
   Scale,
   ShoppingBasket,
   Sparkles,
+  Stethoscope,
   TriangleAlert,
   Wallet,
   Wheat,
@@ -87,6 +88,7 @@ export default function ResultView({
   onClearSaved,
   onBack,
   onPrint,
+  onConsult,
 }) {
   const req = result.requirements;
   const ok = result.ok;
@@ -344,6 +346,21 @@ export default function ResultView({
               {result.practical_minimum.small.map((s) => `${s.name} (${pct(s.pct_dm, 2)})`).join('، ')} — كميات صغيرة غير عملية في الخلط اليومي،
               ولا يمكن رفعها دون زيادة التكلفة. راجع الخامة أو فعّل بديلاً أرخص.
             </Notice>
+          ) : null}
+
+          {/* ══ دعوة للاستشارة (لا تُطبع) ══ */}
+          {onConsult ? (
+            <div className="no-print mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-ctl border border-agri-line bg-agri-soft px-3.5 py-3">
+              <p className="flex min-w-0 items-center gap-2 text-[12.5px] font-semibold leading-relaxed text-forest">
+                <Stethoscope size={16} strokeWidth={1.9} aria-hidden="true" className="shrink-0" />
+                <span>
+                  تحتاج مراجعة هذه الخلطة أو برنامج متكامل لقطيعك؟ اطلب استشارة بيطرية
+                </span>
+              </p>
+              <Button variant="primary" size="sm" iconEnd={ArrowRight} onClick={onConsult} className="shrink-0">
+                الاستشارات والخدمات البيطرية
+              </Button>
+            </div>
           ) : null}
 
           {/* ══ الخلطة النهائية ══ */}
