@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LogIn, UserPlus, X } from 'lucide-react';
 import { Button, Notice } from './ui.jsx';
-import { useAuth } from '../lib/auth.jsx';
+import { useAuth, probeGoogleProvider, GOOGLE_DISABLED_MESSAGE } from '../lib/auth.jsx';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -14,6 +14,19 @@ export default function AuthModal({ onClose, initialMode = 'signin', reason }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [info, setInfo] = useState(null);
+  // 'checking' | 'on' | 'off' | 'unknown' — حالة مزوّد Google من إعدادات المشروع
+  const [google, setGoogleState] = useState('checking');
+
+  useEffect(() => {
+    let alive = true;
+    probeGoogleProvider().then((v) => {
+      if (!alive) return;
+      setGoogleState(v === true ? 'on' : v === false ? 'off' : 'unknown');
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -73,13 +86,16 @@ export default function AuthModal({ onClose, initialMode = 'signin', reason }) {
     setInfo('أُرسل إليك رابط استعادة كلمة المرور على البريد. افتحه وغيّر كلمة المرور، ثم سجّل الدخول من هنا.');
   };
 
-  const google = async () => {
+  const googleSignIn = async () => {
     setError(null);
     setInfo(null);
     setBusy(true);
     const res = await signInWithGoogle();
     setBusy(false);
-    if (res?.error) setError(res.error);
+    if (res?.error) {
+      setError(res.error);
+      if (res.disabled) setGoogleState('off');
+    }
   };
 
   return (
@@ -114,21 +130,29 @@ export default function AuthModal({ onClose, initialMode = 'signin', reason }) {
           <h3 className="text-[18px] font-bold text-ink">{mode === 'signin' ? 'تسجيل الدخول' : 'حساب جديد'}</h3>
           {reason ? <p className="mt-1 text-[12.5px] leading-relaxed text-ink-soft">{reason}</p> : null}
 
-          <button
-            type="button"
-            onClick={google}
-            disabled={busy}
-            className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-ctl border border-line bg-surface px-4 text-[14px] font-bold text-ink shadow-soft transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <GoogleMark />
-            المتابعة بحساب Google
-          </button>
+          {google === 'off' ? (
+            <div className="mt-3">
+              <Notice tone="warn">{GOOGLE_DISABLED_MESSAGE}</Notice>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={googleSignIn}
+                disabled={busy}
+                className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-ctl border border-line bg-surface px-4 text-[14px] font-bold text-ink shadow-soft transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <GoogleMark />
+                المتابعة بحساب Google
+              </button>
 
-          <div className="mt-3 flex items-center gap-3">
-            <span className="h-px flex-1 bg-line" aria-hidden="true" />
-            <span className="text-[11.5px] font-semibold text-ink-soft">أو بالبريد الإلكتروني</span>
-            <span className="h-px flex-1 bg-line" aria-hidden="true" />
-          </div>
+              <div className="mt-3 flex items-center gap-3">
+                <span className="h-px flex-1 bg-line" aria-hidden="true" />
+                <span className="text-[11.5px] font-semibold text-ink-soft">أو بالبريد الإلكتروني</span>
+                <span className="h-px flex-1 bg-line" aria-hidden="true" />
+              </div>
+            </>
+          )}
 
           <div className="mt-3 flex gap-1 rounded-ctl border border-line bg-muted p-1">
             {[

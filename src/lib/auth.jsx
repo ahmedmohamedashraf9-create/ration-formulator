@@ -8,6 +8,29 @@ const EMPTY = { trial_used: 0, trial_limit: 1, is_subscribed: false, trial_sourc
 /** الرسالة الموحّدة لما يتعذّر التحقق من الرصيد (fail-closed). */
 export const GATE_VERIFY_FAILED = 'تعذّر التحقق من رصيد حسابك حالياً، يرجى المحاولة مجدداً.';
 
+/** رسالة الزرار لما يكون مزوّد Google مش مفعّل في المشروع. */
+export const GOOGLE_DISABLED_MESSAGE = 'الدخول بحساب Google غير مفعّل حالياً. استخدم البريد الإلكتروني وكلمة المرور بالأسفل.';
+
+/**
+ * فحص مزوّد Google من إعدادات المشروع العامة (/auth/v1/settings) قبل أي تنقّل.
+ * `signInWithOAuth` بينقّل الصفحة على طول من غير ما يرجّع خطأ، فلو المزوّد مش مفعّل
+ * المستخدم كان بيطلع على صفحة JSON خام من Supabase. الفحص ده بيمنع التنقّل أصلاً.
+ * النتيجة: true (مفعّل) · false (مقفول) · null (تعذّر الفحص — نسيبه يجرب زي الأول).
+ */
+let googleProbe = null;
+export function probeGoogleProvider() {
+  if (!isSupabaseConfigured) return Promise.resolve(false);
+  if (!googleProbe) {
+    const base = String(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+    const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    googleProbe = fetch(`${base}/auth/v1/settings`, { headers: { apikey: key, Authorization: `Bearer ${key}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => (d && d.external ? Boolean(d.external.google) : null))
+      .catch(() => null);
+  }
+  return googleProbe;
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(EMPTY);
@@ -64,6 +87,9 @@ export function AuthProvider({ children }) {
   /** الدخول بحساب Google (الطريقة الأساسية). بيرجّع error بالعربي لو المزوّد مش مفعّل. */
   const signInWithGoogle = useCallback(async () => {
     if (!supabase) return { error: 'الاتصال بقاعدة البيانات غير مضبوط.' };
+    // فحص المزوّد قبل أي تنقّل: لو مقفول منعرضش رسالة عربية بدل صفحة JSON بتاعة Supabase
+    const enabled = await probeGoogleProvider();
+    if (enabled === false) return { error: GOOGLE_DISABLED_MESSAGE, disabled: true };
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
