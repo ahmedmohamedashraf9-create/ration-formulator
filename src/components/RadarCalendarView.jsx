@@ -419,7 +419,7 @@ export default function RadarCalendarView() {
               </select>
             </label>
 
-            {myLoc ? (
+            {!visibleRows.length ? null : myLoc ? (
               <Button
                 variant="secondary"
                 size="sm"
