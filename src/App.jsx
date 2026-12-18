@@ -137,29 +137,39 @@ function Shell() {
   };
 
   // ── حفظ الخلطة الحالية في حساب المستخدم ──
-  const buildRationPayload = (name, governorate) => ({
-    name: name.trim(),
-    category_id: category,
-    governorate: governorate || null,
-    ingredient_prices: priceNumbers,
-    enabled_ingredients: enabledIds,
-    settings: {
-      lab,
-      doses,
-      bicarb,
-      addons,
-      currentCost,
-      herdSize,
-      milkLiters,
-      farmName,
-    },
-    summary: {
-      cost_per_head_day: result ? Number(result.cost_per_head_day ?? result.total_cost ?? 0) || null : null,
-      saving_per_day: comparison?.ok ? Number(comparison.saving_per_day ?? comparison.saving ?? 0) || null : null,
-      as_fed_total_kg: result ? Number(result.as_fed_total_kg ?? 0) || null : null,
-      dm_pct: result ? Number(result.ration_dm_pct ?? 0) || null : null,
-    },
-  });
+  const buildRationPayload = (name, governorate) => {
+    // نفس أرقام شاشة النتائج بالحرف: تكلفة المحرك + الإضافات اليومية، والوفر مقابل التقليدية
+    const addOnTotal = Number(additions?.total || 0);
+    const mixCost = Number(result?.cost_per_day || 0);
+    const totalCost = result?.ok ? mixCost + addOnTotal : mixCost;
+    const tradOk = Boolean(result?.ok) && comparison?.status === 'ok';
+    const tradCost = tradOk ? Number(comparison.cost_per_day || 0) + addOnTotal : null;
+    const saving = tradCost === null ? null : tradCost - totalCost;
+    const round2 = (v) => (v === null || !Number.isFinite(v) ? null : Math.round(v * 100) / 100);
+    return {
+      name: name.trim(),
+      category_id: category,
+      governorate: governorate || null,
+      ingredient_prices: priceNumbers,
+      enabled_ingredients: enabledIds,
+      settings: {
+        lab,
+        doses,
+        bicarb,
+        addons,
+        currentCost,
+        herdSize,
+        milkLiters,
+        farmName,
+      },
+      summary: {
+        cost_per_head_day: result?.ok ? round2(totalCost) : null,
+        saving_per_day: round2(saving),
+        as_fed_total_kg: result ? round2(Number(result.as_fed_total_kg || 0) + Number(additions?.grams_total || 0) / 1000) : null,
+        dm_pct: result?.ration_dm_pct ?? null,
+      },
+    };
+  };
 
   const openSaveModal = () => {
     if (!user) {
